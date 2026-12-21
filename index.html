@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#171b2e">
+<title>גיטי – העוזרת האישית</title>
+<style>
+:root{color-scheme:dark;--bg:#101426;--panel:#1b2238;--panel2:#242d48;--ink:#f7f4ed;--muted:#b9c0d2;--gold:#e6bd76;--line:#35405e;--green:#91d7b1}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#283454 0,#101426 58%);color:var(--ink);font-family:system-ui,-apple-system,"Arial",sans-serif;min-height:100vh}
+main{max-width:620px;margin:auto;padding:28px 18px 44px}.top{text-align:center;padding:18px 0 24px}.mark{width:76px;height:76px;border-radius:26px;margin:0 auto 14px;background:linear-gradient(145deg,#f0d29b,#b98245);color:#292033;display:grid;place-items:center;font-size:38px;font-weight:800;box-shadow:0 12px 36px #0006}
+h1{font-size:38px;margin:0;letter-spacing:.3px}.sub{color:var(--muted);margin-top:7px}.status{margin:16px auto 0;padding:11px 15px;border:1px solid var(--line);border-radius:18px;background:#171e32;max-width:440px;color:var(--green);font-size:14px}
+.card{background:linear-gradient(160deg,#202944,#192138);border:1px solid var(--line);border-radius:23px;padding:18px;margin:14px 0;box-shadow:0 12px 30px #0002}
+label{display:block;color:var(--muted);font-size:14px;margin:0 0 9px}input{width:100%;background:#10182c;color:var(--ink);border:1px solid #465272;border-radius:15px;padding:16px;font-size:17px;outline:none}input:focus{border-color:var(--gold)}
+button,.linkbtn{border:0;border-radius:15px;padding:14px 15px;font-size:16px;font-weight:650;cursor:pointer;text-decoration:none;display:flex;align-items:center;justify-content:center;gap:8px;background:var(--panel2);color:var(--ink);min-height:50px}
+button.primary{background:linear-gradient(120deg,#edcf98,#c99557);color:#241d24}.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.actions .wide{grid-column:1/-1}
+.mic{width:100%;min-height:62px;font-size:18px;background:#34415f;border:1px solid #536487}.hint{font-size:12px;color:var(--muted);line-height:1.6;margin:12px 2px 0}
+h2{font-size:17px;margin:0 0 14px}.quick{display:grid;grid-template-columns:1fr 1fr;gap:10px}.quick button{font-size:14px}
+.log{max-height:220px;overflow:auto;display:flex;flex-direction:column;gap:9px}.entry{background:#121a2d;border:1px solid #303c5a;padding:11px 13px;border-radius:13px}.entry small{display:block;color:var(--muted);font-size:11px;margin-bottom:4px}
+footer{text-align:center;color:#8993aa;font-size:12px;padding:18px 0}
+@media(max-width:380px){main{padding:18px 12px}.actions,.quick{grid-template-columns:1fr}h1{font-size:33px}}
+</style>
+</head>
+<body>
+<main>
+<header class="top">
+<div class="mark">ג</div><h1>גיטי</h1><div class="sub">העוזרת האישית שלך</div>
+<div class="status" id="status" role="status">גיטי מוכנה. נו, מה עושים היום?</div>
+</header>
+<section class="card">
+<label for="command">כתבו פקודה לגיטי</label>
+<input id="command" autocomplete="off" placeholder="למשל: פתחי Waze לבית או טיימר 5 דקות">
+<div class="actions">
+<button class="primary wide" id="run">בצעי פקודה</button>
+<button class="mic wide" id="listen">🎙️ דברו עם גיטי</button>
+</div>
+<p class="hint">אפשר לדבר בעברית או להקליד. זיהוי הדיבור תלוי בתמיכת הדפדפן ובהרשאת המיקרופון.</p>
+</section>
+<section class="card">
+<h2>קיצורי דרך</h2>
+<div class="quick">
+<button data-cmd="פתחי Waze">🧭 פתיחת Waze</button>
+<button data-cmd="טיימר 5 דקות">⏱️ טיימר 5 דקות</button>
+<button data-cmd="פתחי Smart Life">🏠 Smart Life</button>
+<button data-cmd="פתחי EWPE Smart">❄️ EWPE Smart</button>
+<button data-cmd="חיוג">📞 חיוג</button>
+<button data-cmd="הודעה">✉️ הודעה</button>
+</div>
+<p class="hint">קיצורי הדרך פותחים שירותים או אפליקציות חיצוניות כשמערכת Android והדפדפן מאפשרים זאת.</p>
+</section>
+<section class="card">
+<h2>הפעולות האחרונות</h2>
+<div class="log" id="log"><div class="entry">גיטי עלתה לאוויר בדפדפן.</div></div>
+</section>
+<footer>גרסת דפדפן ראשונית · חלק מהיכולות של אפליקציית Android עדיין אינן זמינות כאן</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let timerId=null;
+function say(message){$('status').textContent=message; addLog(message); try{if('speechSynthesis'in window){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(message);u.lang='he-IL';u.rate=.94;const voices=speechSynthesis.getVoices();const he=voices.find(v=>v.lang&&v.lang.toLowerCase().startsWith('he'));if(he)u.voice=he;speechSynthesis.speak(u)}}catch(e){}}
+function addLog(message){const logs=JSON.parse(localStorage.getItem('gitiLogs')||'[]');logs.unshift({message,time:new Date().toLocaleString('he-IL')});localStorage.setItem('gitiLogs',JSON.stringify(logs.slice(0,20)));renderLog()}
+function renderLog(){const logs=JSON.parse(localStorage.getItem('gitiLogs')||'[]');$('log').innerHTML=logs.length?logs.map(x=>'<div class="entry"><small>'+escapeHtml(x.time)+'</small>'+escapeHtml(x.message)+'</div>').join(''):'<div class="entry">אין פעולות עדיין.</div>'}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function runCommand(raw){const s=raw.trim();if(!s){say('נו שוין, לא קיבלתי פקודה.');return}const l=s.toLowerCase();
+if(l.includes('waze')||s.includes('ווייז')||s.includes('נווט')){const dest=s.replace(/waze|ווייז|תפתחי|פתחי|תפתח|פתח|נווטי|נווט|לבית|לעבודה/gi,'').trim();const url='https://waze.com/ul?q='+encodeURIComponent(dest||'')+'&navigate=yes';say('פותחת Waze.');window.open(url,'_blank','noopener');}
+else if(l.includes('smart life')||s.includes('סמארט לייף')){say('מנסה לפתוח את Smart Life. אם הדפדפן לא פותח את האפליקציה, פתחו אותה ידנית.');window.location.href='intent://#Intent;package=com.tuya.smartlife;end';}
+else if(l.includes('ewpe')||s.includes('מזגן')){say('מנסה לפתוח את EWPE Smart. אם הדפדפן לא פותח את האפליקציה, פתחו אותה ידנית.');window.location.href='intent://#Intent;package=com.gree.ewpesmart;end';}
+else if(s.includes('טיימר')){const n=Number((s.match(/\d+/)||[])[0]);if(!n||n>1440){say('תגידו למשל: טיימר 10 דקות.');return}if(timerId)clearTimeout(timerId);say('הטיימר הופעל ל '+n+' דקות. השאירו את הדף פתוח.');timerId=setTimeout(()=>{say('אוי געוואלד! הזמן הסתיים.');alert('גיטי: הזמן הסתיים!')},n*60000)}
+else if(s.includes('חייג')||s.includes('תתקשר')){const n=prompt('לאיזה מספר לפתוח חיוג?');if(n){say('פותחת את מסך החיוג.');location.href='tel:'+n}}
+else if(s.includes('הודעה')||s.includes('סמס')){const n=prompt('לאיזה מספר לשלוח הודעה?');if(n){const body=prompt('מה תוכן ההודעה?')||'';say('פותחת הודעה לבדיקה. השליחה תתבצע רק באישור שלך.');location.href='sms:'+n+'?body='+encodeURIComponent(body)}}
+else if(l.includes('שלום')||s.includes('היי')||s.includes('גיטי'))say('אוי געוואלד, שלום וברכה! גיטי כאן ומוכנה לעזור.');
+else say('קיבלתי: '+s+'. הפקודה הזאת עדיין לא חוברה בגרסת הדפדפן.')}
+$('run').addEventListener('click',()=>{runCommand($('command').value);$('command').value=''});
+$('command').addEventListener('keydown',e=>{if(e.key==='Enter')$('run').click()});
+$('listen').addEventListener('click',()=>{const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){say('בדפדפן הזה אין זיהוי דיבור זמין. אפשר להקליד פקודה.');return}const rec=new SR();rec.lang='he-IL';rec.interimResults=false;rec.maxAlternatives=1;rec.onstart=()=>$('listen').textContent='🎙️ מקשיבה…';rec.onend=()=>$('listen').textContent='🎙️ דברו עם גיטי';rec.onerror=()=>say('לא הצלחתי לשמוע. אפשר לנסות שוב או להקליד.');rec.onresult=e=>{const heard=e.results[0][0].transcript;$('command').value=heard;runCommand(heard);$('command').value=''};try{rec.start()}catch(e){say('לא ניתן להפעיל כרגע את המיקרופון.')}});
+document.querySelectorAll('[data-cmd]').forEach(b=>b.addEventListener('click',()=>runCommand(b.dataset.cmd)));
+renderLog();
+</script>
+</body></html>
