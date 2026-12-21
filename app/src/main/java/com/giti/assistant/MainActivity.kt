@@ -25,7 +25,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         tts = TextToSpeech(this, this)
         val page = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            layoutDirection = LinearLayout.LayoutDirection.RTL
+            layoutDirection = android.view.View.LAYOUT_DIRECTION_RTL
             setPadding(26, 32, 26, 24)
             setBackgroundColor(0xFFF5F2EC.toInt())
         }
