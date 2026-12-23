@@ -73,11 +73,11 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             gravity = android.view.Gravity.CENTER
         })
         header.addView(TextView(this).apply {
-            text = "העוזרת האישית שלך · 0.11"; textSize = 13f
+            text = "העוזרת האישית שלך · 0.13"; textSize = 13f
             setTextColor(Color.rgb(151, 166, 195)); gravity = android.view.Gravity.CENTER
         })
         status = TextView(this).apply {
-            text = "●  גיטי מחוברת ומוכנה"; textSize = 15f
+            text = "●  אלקסה מחוברת ומוכנה"; textSize = 15f
             gravity = android.view.Gravity.CENTER
             setTextColor(Color.rgb(128, 235, 211)); setPadding(14, 15, 14, 15)
             background = panelBackground()
@@ -88,13 +88,13 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         history = TextView(this).apply {
             textSize = 15f; setTextColor(Color.rgb(235, 241, 255))
             setPadding(16, 16, 16, 16); minHeight = 150
-            text = prefs.getString("history", "גיטי: שלום! אני כאן.\n") ?: ""
+            text = prefs.getString("history", "אלקסה: שלום! אני כאן.\n") ?: ""
             background = panelBackground()
         }
         content.addView(history, fullWidth())
         content.addView(sectionTitle("כתבו לי או דברו איתי"))
         command = EditText(this).apply {
-            hint = "מה תרצה שגיטי תעשה?"; textSize = 17f
+            hint = "מה תרצה שאלקסה תעשה?"; textSize = 17f
             setTextColor(Color.WHITE); setHintTextColor(Color.rgb(133, 148, 177))
             setSingleLine(false); setPadding(16, 14, 16, 14)
             background = GradientDrawable().apply {
@@ -103,10 +103,10 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             }
         }
         content.addView(command, fullWidth())
-        content.addView(button("שליחה לגיטי", Color.rgb(76, 157, 170)) { runCommand(command.text.toString()) })
-        content.addView(button("⬇️ הורדת המוח המקומי של גיטי (כ־2.6GB)", Color.rgb(55, 104, 90)) { prepareLocalAi() })
-        content.addView(button("🎙️ דברו עם גיטי", Color.rgb(39, 65, 95)) { listen() })
-        content.addView(button("🎧 הפעלת האזנה ברקע – אמור Hey Jarvis", Color.rgb(38, 112, 93)) { startWakeListening() })
+        content.addView(button("שליחה לאלקסה", Color.rgb(76, 157, 170)) { runCommand(command.text.toString()) })
+        content.addView(button("⬇️ הורדת המוח המקומי של אלקסה (כ־2.6GB)", Color.rgb(55, 104, 90)) { prepareLocalAi() })
+        content.addView(button("🎙️ דברו עם אלקסה", Color.rgb(39, 65, 95)) { listen() })
+        content.addView(button("🎧 הפעלת האזנה ברקע – אמור Alexa", Color.rgb(38, 112, 93)) { startWakeListening() })
         content.addView(button("⏹️ כיבוי האזנה ברקע", Color.rgb(95, 55, 60)) { stopWakeListening() })
         content.addView(sectionTitle("הגדרות וחיבורים"))
         content.addView(button("🎵 בחירת אפליקציית מוזיקה", Color.rgb(43, 76, 103)) { chooseMusicApp() })
@@ -129,7 +129,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         setContentView(root)
         if (intent?.getBooleanExtra(WakeWordService.EXTRA_WAKE, false) == true) {
             intent.removeExtra(WakeWordService.EXTRA_WAKE)
-            status.postDelayed({ reply("שומעת. מה תרצה?"); status.postDelayed({ listen() }, 1300) }, 700)
+            status.postDelayed({ reply("מקשיבה. מה תרצה?"); status.postDelayed({ listen() }, 1300) }, 700)
         }
     }
 
@@ -150,7 +150,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         try {
             val service = Intent(this, WakeWordService::class.java)
             if (android.os.Build.VERSION.SDK_INT >= 26) startForegroundService(service) else startService(service)
-            status.text = "גיטי מאזינה ברקע. מילת ההפעלה הנתמכת היא Alexa באנגלית."
+            status.text = "אלקסה מאזינה ברקע. מילת ההפעלה הנתמכת היא Alexa באנגלית."
         } catch (e: Exception) {
             status.text = "לא הצלחתי להפעיל האזנה: ${e.message}"
         }
@@ -185,11 +185,11 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private fun showHandoffCode() {
         val handoff = """
 === GITI PROJECT HANDOFF ===
-Project: גיטי – Android assistant
+Project: אלקסה – Android assistant
 Project version: 0.5.0
 Package: com.giti.assistant
 Implemented in this build: Hebrew RTL Android interface; typed commands; speech recognition through Android; Hebrew Android TTS with adjusted rate/pitch; on-device AI chat through LiteRT-LM and a user-downloaded Gemma model; Waze, Smart Life, EWPE Smart, timer, dialer and SMS draft actions; local chat history.
-Product requirements: assistant name גיטי; wake phrase "היי גיטי"; feminine Hebrew voice with humorous exaggerated Ashkenazi-Hasidic character; natural contextual conversation; safe Android actions with user confirmation for calls/messages.
+Product requirements: assistant name אלקסה; wake phrase "היי אלקסה"; feminine Hebrew voice with humorous exaggerated Ashkenazi-Hasidic character; natural contextual conversation; safe Android actions with user confirmation for calls/messages.
 Not implemented: always-on wake phrase/background microphone service; direct Smart Life/Tuya or GREE device control; SpotifyWeb identification; persistent reminders; signed release APK.
 Important: Smart Life and EWPE buttons only open their apps; they do not control devices directly. Hebrew voice quality depends on the Hebrew TTS voice installed on the Android device. Do not store passwords or API keys in source.
 Next: install and test the APK, download the local model on Wi-Fi, then implement structured Android actions and authorized smart-home integrations.
@@ -204,7 +204,7 @@ Next: install and test the APK, download the local model on Wi-Fi, then implemen
         }
         val scroll = ScrollView(this).apply { addView(text) }
         AlertDialog.Builder(this)
-            .setTitle("קוד המשך של גיטי")
+            .setTitle("קוד המשך של אלקסה")
             .setView(scroll)
             .setPositiveButton("העתקת הקוד") { _, _ ->
                 val clipboard = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
@@ -228,7 +228,7 @@ Next: install and test the APK, download the local model on Wi-Fi, then implemen
             tts.setPitch(1.02f)
             if (languageResult == TextToSpeech.LANG_MISSING_DATA ||
                 languageResult == TextToSpeech.LANG_NOT_SUPPORTED) {
-                runOnUiThread { status.text = "כדי שגיטי תדבר בעברית, צריך להתקין קול עברי בהגדרות המכשיר." }
+                runOnUiThread { status.text = "כדי שאלקסה תדבר בעברית, צריך להתקין קול עברי בהגדרות המכשיר." }
             }
         }
     }
@@ -240,7 +240,7 @@ Next: install and test the APK, download the local model on Wi-Fi, then implemen
         val i = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             putExtra(RecognizerIntent.EXTRA_LANGUAGE, "he-IL")
-            putExtra(RecognizerIntent.EXTRA_PROMPT, "מה תרצה שגיטי תעשה?")
+            putExtra(RecognizerIntent.EXTRA_PROMPT, "מה תרצה שאלקסה תעשה?")
         }
         try { startActivityForResult(i, speechRequest) } catch (_: Exception) { reply("אין כרגע שירות זיהוי דיבור זמין במכשיר.") }
     }
@@ -280,7 +280,7 @@ Next: install and test the APK, download the local model on Wi-Fi, then implemen
                 else try {
                     startActivity(Intent(android.provider.AlarmClock.ACTION_SET_TIMER).apply {
                         putExtra(android.provider.AlarmClock.EXTRA_LENGTH, minutes * 60)
-                        putExtra(android.provider.AlarmClock.EXTRA_MESSAGE, "גיטי")
+                        putExtra(android.provider.AlarmClock.EXTRA_MESSAGE, "אלקסה")
                     }); reply("פותחת טיימר ל $minutes דקות.")
                 } catch (_: Exception) { reply("לא הצלחתי לפתוח את השעון.") }
             }
@@ -297,7 +297,7 @@ Next: install and test the APK, download the local model on Wi-Fi, then implemen
             reply("המודל המקומי כבר מוכן. אפשר לדבר איתי גם בלי אינטרנט.")
             return
         }
-        status.text = "מתחילה הכנה של גיטי המקומית…"
+        status.text = "מתחילה הכנה של אלקסה המקומית…"
         localAi.prepare()
     }
 
@@ -306,7 +306,7 @@ Next: install and test the APK, download the local model on Wi-Fi, then implemen
             reply("כדי לדבר איתי בחינם וללא שרת חיצוני, צריך ללחוץ קודם על הורדת המוח המקומי. ההורדה היא בערך 2.6GB ודורשת Wi-Fi ומקום פנוי.")
             return
         }
-        status.text = "גיטי חושבת במכשיר…"
+        status.text = "אלקסה חושבת במכשיר…"
         localAi.send(userText) { result ->
             runOnUiThread {
                 result.onSuccess { answer -> reply(answer) }
@@ -334,7 +334,7 @@ Next: install and test the APK, download the local model on Wi-Fi, then implemen
             .setItems(labels) { _, which ->
                 val selected = apps[which]
                 prefs.edit().putString("music_package", selected.activityInfo.packageName).putString("music_label", labels[which]).apply()
-                reply("בחרת את ${labels[which]} כנגן המוזיקה של גיטי.")
+                reply("בחרת את ${labels[which]} כנגן המוזיקה של אלקסה.")
             }.setNegativeButton("ביטול", null).show()
     }
 
@@ -342,7 +342,7 @@ Next: install and test the APK, download the local model on Wi-Fi, then implemen
         val pkg = prefs.getString("music_package", null)
         val label = prefs.getString("music_label", "נגן המוזיקה שבחרת") ?: "נגן המוזיקה שבחרת"
         if (pkg.isNullOrBlank()) { reply("קודם בחר אפליקציית מוזיקה בכפתור בחירת אפליקציית מוזיקה."); return }
-        val query = commandText.replace(Regex("(?i)גיטי|תשמיעי לי|תשמיעי|תשמיע|תנגני לי|תנגני|נגן לי|תפעילי לי|תפעילי|תפעיל|שימי לי|שימי|תנגן"), "").trim()
+        val query = commandText.replace(Regex("(?i)אלקסה|תשמיעי לי|תשמיעי|תשמיע|תנגני לי|תנגני|נגן לי|תפעילי לי|תפעילי|תפעיל|שימי לי|שימי|תנגן"), "").trim()
         if (query.isBlank()) { reply("איזה שיר להשמיע?"); return }
         try {
             val custom = Intent("com.giti.assistant.action.PLAY_MUSIC").setPackage(pkg).putExtra("track", query).putExtra("query", query)
@@ -355,7 +355,7 @@ Next: install and test the APK, download the local model on Wi-Fi, then implemen
                 else -> {
                     val launch = packageManager.getLaunchIntentForPackage(pkg) ?: throw IllegalStateException("האפליקציה לא זמינה")
                     startActivity(launch)
-                    reply("פתחתי את $label. להפעלה ישירה, האפליקציה צריכה לתמוך בפעולת PLAY_MUSIC של גיטי.")
+                    reply("פתחתי את $label. להפעלה ישירה, האפליקציה צריכה לתמוך בפעולת PLAY_MUSIC של אלקסה.")
                     return
                 }
             }
@@ -378,7 +378,7 @@ Next: install and test the APK, download the local model on Wi-Fi, then implemen
 
 
     private fun handleContactCall(commandText: String) {
-        var name = commandText.replace(Regex("(?i)גיטי|בבקשה|תתקשרי|תתקשר|תחייגי|תחייג|חייגי|חייג"), " ").trim()
+        var name = commandText.replace(Regex("(?i)אלקסה|בבקשה|תתקשרי|תתקשר|תחייגי|תחייג|חייגי|חייג"), " ").trim()
         name = name.replace(Regex("^[ללא]\\s*"), "").trim()
         if (name.isBlank()) {
             reply("למי להתקשר? תגיד לי שם של איש קשר.")
@@ -445,7 +445,7 @@ Next: install and test the APK, download the local model on Wi-Fi, then implemen
             if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) {
                 startWakeListening()
             } else {
-                reply("בלי הרשאת מיקרופון גיטי לא יכולה לזהות את מילת ההפעלה.")
+                reply("בלי הרשאת מיקרופון אלקסה לא יכולה לזהות את מילת ההפעלה.")
             }
         } else if (requestCode == contactsRequest) {
             val pending = pendingCallNumber
@@ -466,7 +466,7 @@ Next: install and test the APK, download the local model on Wi-Fi, then implemen
 
     private fun dialDialog() {
         val number = EditText(this).apply { hint = "מספר טלפון"; inputType = 3 }
-        AlertDialog.Builder(this).setTitle("חיוג").setMessage("גיטי תפתח את מסך החיוג, בלי לחייג אוטומטית.")
+        AlertDialog.Builder(this).setTitle("חיוג").setMessage("אלקסה תפתח את מסך החיוג, בלי לחייג אוטומטית.")
             .setView(number).setNegativeButton("ביטול", null)
             .setPositiveButton("פתיחת חיוג") { _, _ ->
                 if (number.text.isNotBlank()) startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:${number.text}")))
@@ -487,7 +487,7 @@ Next: install and test the APK, download the local model on Wi-Fi, then implemen
 
     private fun reply(text: String) {
         status.text = text
-        addMessage("גיטי", text)
+        addMessage("אלקסה", text)
         prefs.edit().putString("last", text).apply()
         if (::tts.isInitialized) tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "giti")
     }
