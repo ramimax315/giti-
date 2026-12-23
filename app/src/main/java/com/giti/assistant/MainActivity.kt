@@ -13,6 +13,11 @@ import android.speech.RecognizerIntent
 import android.speech.tts.TextToSpeech
 import android.widget.*
 import java.util.Locale
+import java.net.HttpURLConnection
+import java.net.URL
+import org.json.JSONArray
+import org.json.JSONObject
+import java.util.concurrent.Executors
 
 class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private lateinit var tts: TextToSpeech
@@ -21,6 +26,9 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private val prefs by lazy { getSharedPreferences("giti", MODE_PRIVATE) }
     private val speechRequest = 41
     private val micRequest = 42
+    private val network = Executors.newSingleThreadExecutor()
+    private val conversation = mutableListOf<JSONObject>()
+    private val gitiEndpoint = "https://candid-otter-f66b73.netlify.app/api/giti-chat"
 
     private lateinit var history: TextView
 
@@ -217,9 +225,49 @@ Next: continue native Android development, investigate authorized integrations, 
             lower.contains("spotify") || s.contains("ספוטיפיי") -> reply("עוד צריך לזהות את אפליקציית SpotifyWeb המדויקת.")
             s.contains("חייג") || s.contains("תתקשר") -> dialDialog()
             s.contains("הודעה") || s.contains("סמס") -> smsDialog()
-            else -> reply("קיבלתי: $s. הפקודה הזאת עדיין לא חוברה.")
+            else -> askGiti(s)
         }
         command.setText("")
+    }
+
+    private fun askGiti(userText: String) {
+        status.text = "גיטי חושבת רגע…"
+        conversation.add(JSONObject().put("role", "user").put("content", userText))
+        while (conversation.size > 12) conversation.removeAt(0)
+        val payload = JSONArray()
+        conversation.forEach { payload.put(it) }
+        network.execute {
+            var connection: HttpURLConnection? = null
+            try {
+                connection = (URL(gitiEndpoint).openConnection() as HttpURLConnection).apply {
+                    requestMethod = "POST"
+                    connectTimeout = 15000
+                    readTimeout = 35000
+                    doOutput = true
+                    setRequestProperty("Content-Type", "application/json; charset=utf-8")
+                    setRequestProperty("Accept", "application/json")
+                }
+                val body = JSONObject().put("messages", payload).toString()
+                connection.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
+                val code = connection.responseCode
+                val stream = if (code in 200..299) connection.inputStream else connection.errorStream
+                val responseText = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+                if (code !in 200..299) throw IllegalStateException("HTTP $code")
+                val answer = JSONObject(responseText).optString("reply").trim()
+                if (answer.isBlank()) throw IllegalStateException("Empty reply")
+                runOnUiThread {
+                    conversation.add(JSONObject().put("role", "assistant").put("content", answer))
+                    while (conversation.size > 12) conversation.removeAt(0)
+                    reply(answer)
+                }
+            } catch (_: Exception) {
+                runOnUiThread {
+                    reply("לא הצלחתי להתחבר למוח של גיטי כרגע. בדוק שהשרת פורסם ושמפתח OPENAI_API_KEY מוגדר ב‑Netlify.")
+                }
+            } finally {
+                connection?.disconnect()
+            }
+        }
     }
 
     private fun openWaze(destination: String) {
@@ -263,6 +311,7 @@ Next: continue native Android development, investigate authorized integrations, 
     }
 
     override fun onDestroy() {
+        network.shutdownNow()
         if (::tts.isInitialized) { tts.stop(); tts.shutdown() }
         super.onDestroy()
     }
