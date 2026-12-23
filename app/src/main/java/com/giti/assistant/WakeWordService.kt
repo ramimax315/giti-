@@ -48,13 +48,15 @@ class WakeWordService : Service() {
         try {
             detector = OpenWakeWord.Builder(this)
                 .setModel(OpenWakeWord.BuiltInModel.HEY_JARVIS)
-                .setThreshold(0.38f)
+                // Slightly more sensitive for normal speaking distance from the phone.
+                .setThreshold(0.30f)
                 .setDebounceMs(1800L)
                 .build()
+            // Set active before starting, so an immediate callback is not discarded.
+            started = true
             detector?.start {
                 wakeGiti()
             }
-            started = true
         } catch (e: SecurityException) {
             updateNotification("אין הרשאת מיקרופון. אשר הרשאה לגיטי והפעל שוב.")
             stopForeground(STOP_FOREGROUND_REMOVE)
