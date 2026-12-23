@@ -61,7 +61,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             gravity = android.view.Gravity.CENTER
         })
         header.addView(TextView(this).apply {
-            text = "העוזרת האישית שלך · גרסה 0.7"; textSize = 13f
+            text = "העוזרת האישית שלך · גרסה 0.8"; textSize = 13f
             setTextColor(Color.rgb(151, 166, 195)); gravity = android.view.Gravity.CENTER
         })
         status = TextView(this).apply {
