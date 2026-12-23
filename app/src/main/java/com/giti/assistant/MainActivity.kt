@@ -67,7 +67,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             gravity = android.view.Gravity.CENTER
         })
         header.addView(TextView(this).apply {
-            text = "העוזרת האישית שלך · גרסה 0.3"; textSize = 13f
+            text = "העוזרת האישית שלך · גרסה 0.4"; textSize = 13f
             setTextColor(Color.rgb(151, 166, 195)); gravity = android.view.Gravity.CENTER
         })
         status = TextView(this).apply {
@@ -143,7 +143,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         val handoff = """
 === GITI PROJECT HANDOFF ===
 Project: גיטי – Android assistant
-Project version: 0.3.0
+Project version: 0.4.0
 Package: com.giti.assistant
 Implemented in this build: Hebrew RTL Android interface; typed commands; speech recognition through Android; Hebrew Android TTS with adjusted rate/pitch; AI chat request to the configured Railway endpoint; Waze, Smart Life, EWPE Smart, timer, dialer and SMS draft actions; local chat history.
 Product requirements: assistant name גיטי; wake phrase "היי גיטי"; feminine Hebrew voice with humorous exaggerated Ashkenazi-Hasidic character; natural contextual conversation; safe Android actions with user confirmation for calls/messages.
@@ -263,7 +263,16 @@ Next: test the new APK on-device, verify AI endpoint responses, then implement s
                 val code = connection.responseCode
                 val stream = if (code in 200..299) connection.inputStream else connection.errorStream
                 val responseText = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
-                if (code !in 200..299) throw IllegalStateException("HTTP $code")
+                if (code !in 200..299) {
+                    val serverError = try { JSONObject(responseText).optString("error") } catch (_: Exception) { "" }
+                    val message = if (serverError.isNotBlank()) serverError else when (code) {
+                        429 -> "יש עומס או שמכסת ה‑API הסתיימה. צריך לבדוק את מכסת השימוש בחשבון OpenAI API."
+                        401, 403 -> "השרת לא מצליח לאמת את מפתח ה‑API או שאין לחשבון הרשאה."
+                        404 -> "כתובת השירות או המודל שהוגדרו אינם נמצאים."
+                        else -> "שירות גיטי החזיר שגיאה ($code)."
+                    }
+                    throw IllegalStateException(message)
+                }
                 val answer = JSONObject(responseText).optString("reply").trim()
                 if (answer.isBlank()) throw IllegalStateException("Empty reply")
                 runOnUiThread {
@@ -271,9 +280,11 @@ Next: test the new APK on-device, verify AI endpoint responses, then implement s
                     while (conversation.size > 12) conversation.removeAt(0)
                     reply(answer)
                 }
-            } catch (_: Exception) {
+            } catch (error: Exception) {
                 runOnUiThread {
-                    reply("לא הצלחתי להתחבר למוח של גיטי כרגע. בדוק שהשרת פורסם ושמפתח OPENAI_API_KEY מוגדר ב‑Railway.")
+                    val detail = error.message?.takeIf { it.isNotBlank() }
+                        ?: "לא הצלחתי להתחבר לשירות כרגע. בדוק את חיבור האינטרנט."
+                    reply("גיטי: $detail")
                 }
             } finally {
                 connection?.disconnect()
