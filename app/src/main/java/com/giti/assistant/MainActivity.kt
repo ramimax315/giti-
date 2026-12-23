@@ -5,6 +5,9 @@ import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.app.AlertDialog
 import android.content.Intent
+import android.provider.ContactsContract
+import android.Manifest
+import android.content.pm.PackageManager
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.net.Uri
@@ -21,6 +24,9 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private val prefs by lazy { getSharedPreferences("giti", MODE_PRIVATE) }
     private val speechRequest = 41
     private val micRequest = 42
+    private val contactsRequest = 43
+    private val callRequest = 44
+    private var pendingCallNumber: String? = null
     private lateinit var localAi: LocalAiEngine
 
     private lateinit var history: TextView
@@ -263,7 +269,7 @@ Next: install and test the APK, download the local model on Wi-Fi, then implemen
                 } catch (_: Exception) { reply("לא הצלחתי לפתוח את השעון.") }
             }
             lower.contains("spotify") || s.contains("ספוטיפיי") -> reply("עוד צריך לזהות את אפליקציית SpotifyWeb המדויקת.")
-            s.contains("חייג") || s.contains("תתקשר") -> dialDialog()
+            (s.contains("חייג") || s.contains("תתקשר")) -> handleContactCall(s)
             s.contains("הודעה") || s.contains("סמס") -> smsDialog()
             else -> askGiti(s)
         }
@@ -305,6 +311,88 @@ Next: install and test the APK, download the local model on Wi-Fi, then implemen
         val launch = packageManager.getLaunchIntentForPackage(pkg)
         if (launch == null) reply("$name לא נמצאה מותקנת.")
         else { startActivity(launch); reply("פותחת את $name.") }
+    }
+
+
+    private fun handleContactCall(commandText: String) {
+        var name = commandText.replace(Regex("(?i)גיטי|בבקשה|תתקשרי|תתקשר|תחייגי|תחייג|חייגי|חייג"), " ").trim()
+        name = name.replace(Regex("^[ללא]\s*"), "").trim()
+        if (name.isBlank()) {
+            reply("למי להתקשר? תגיד לי שם של איש קשר.")
+            return
+        }
+        if (checkSelfPermission(Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) {
+            pendingCallNumber = "CONTACT:$name"
+            requestPermissions(arrayOf(Manifest.permission.READ_CONTACTS), contactsRequest)
+            return
+        }
+        searchContactAndConfirm(name)
+    }
+
+    private fun searchContactAndConfirm(query: String) {
+        val matches = mutableListOf<Pair<String, String>>()
+        val projection = arrayOf(ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME, ContactsContract.CommonDataKinds.Phone.NUMBER)
+        contentResolver.query(ContactsContract.CommonDataKinds.Phone.CONTENT_URI, projection, null, null, null)?.use { cursor ->
+            val nameCol = cursor.getColumnIndex(ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME)
+            val numberCol = cursor.getColumnIndex(ContactsContract.CommonDataKinds.Phone.NUMBER)
+            while (cursor.moveToNext()) {
+                val contactName = cursor.getString(nameCol) ?: continue
+                val number = cursor.getString(numberCol) ?: continue
+                if (contactName.contains(query, ignoreCase = true) || query.contains(contactName, ignoreCase = true)) {
+                    if (matches.none { it.second == number }) matches.add(contactName to number)
+                }
+            }
+        }
+        when (matches.size) {
+            0 -> reply("לא מצאתי איש קשר בשם $query.")
+            1 -> confirmCall(matches[0].first, matches[0].second)
+            else -> AlertDialog.Builder(this).setTitle("את מי לחייג?")
+                .setItems(matches.take(8).map { "${it.first} · ${it.second}" }.toTypedArray()) { _, which ->
+                    val selected = matches[which]
+                    confirmCall(selected.first, selected.second)
+                }.setNegativeButton("ביטול", null).show()
+        }
+    }
+
+    private fun confirmCall(name: String, number: String) {
+        AlertDialog.Builder(this).setTitle("לאשר שיחה?")
+            .setMessage("לחייג אל $name?\\n$number")
+            .setPositiveButton("כן, לחייג") { _, _ -> placeCall(number) }
+            .setNegativeButton("ביטול", null).show()
+    }
+
+    private fun placeCall(number: String) {
+        if (checkSelfPermission(Manifest.permission.CALL_PHONE) != PackageManager.PERMISSION_GRANTED) {
+            pendingCallNumber = number
+            requestPermissions(arrayOf(Manifest.permission.CALL_PHONE), callRequest)
+            return
+        }
+        try {
+            startActivity(Intent(Intent.ACTION_CALL, Uri.parse("tel:${Uri.encode(number)}")))
+            reply("מחייגת עכשיו.")
+        } catch (_: Exception) {
+            startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:${Uri.encode(number)}")))
+            reply("פתחתי את החייגן.")
+        }
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == contactsRequest) {
+            val pending = pendingCallNumber
+            pendingCallNumber = null
+            if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED && pending?.startsWith("CONTACT:") == true) {
+                searchContactAndConfirm(pending.removePrefix("CONTACT:"))
+            } else reply("בלי הרשאת אנשי קשר אני לא יכולה למצוא למי התכוונת.")
+        } else if (requestCode == callRequest) {
+            val number = pendingCallNumber
+            pendingCallNumber = null
+            if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED && number != null) placeCall(number)
+            else if (number != null) {
+                startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:${Uri.encode(number)}")))
+                reply("פתחתי את החייגן. אפשר לחייג משם.")
+            }
+        }
     }
 
     private fun dialDialog() {
