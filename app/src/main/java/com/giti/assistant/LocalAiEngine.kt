@@ -1,0 +1,137 @@
+package com.giti.assistant
+
+import android.content.Context
+import com.google.ai.edge.litertlm.Backend
+import com.google.ai.edge.litertlm.Contents
+import com.google.ai.edge.litertlm.Conversation
+import com.google.ai.edge.litertlm.ConversationConfig
+import com.google.ai.edge.litertlm.Engine
+import com.google.ai.edge.litertlm.EngineConfig
+import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
+import java.util.concurrent.Executors
+
+/**
+ * On-device assistant engine. The model is downloaded only after the user taps
+ * the download button; it is never packaged inside the APK.
+ */
+class LocalAiEngine(
+    context: Context,
+    private val onStatus: (String) -> Unit
+) {
+    private val appContext = context.applicationContext
+    private val executor = Executors.newSingleThreadExecutor()
+    private val modelFile = File(appContext.filesDir, "gemma-4-E2B-it.litertlm")
+    @Volatile private var ready = false
+    private var engine: Engine? = null
+    private var conversation: Conversation? = null
+
+    fun isReady(): Boolean = ready
+
+    fun prepare() {
+        executor.execute {
+            try {
+                if (!modelFile.exists() || modelFile.length() < EXPECTED_BYTES) {
+                    downloadModel()
+                }
+                onStatus("המודל ירד. גיטי טוענת אותו לזיכרון…")
+                val candidate = Engine(
+                    EngineConfig(
+                        modelPath = modelFile.absolutePath,
+                        backend = Backend.GPU(),
+                        cacheDir = appContext.cacheDir.absolutePath
+                    )
+                )
+                candidate.initialize()
+                val chat = candidate.createConversation(
+                    ConversationConfig(
+                        systemInstruction = Contents.of(
+                            "את גיטי, עוזרת אישית חכמה בעברית. דברי בעברית טבעית, קצרה, נעימה וקצת הומוריסטית, עם ניחוח חסידי-אשכנזי משועשע ועדין. הביני הקשר וכוונה. אם חסר פרט חשוב שאלי שאלה אחת. אל תטעני שביצעת פעולות בטלפון או בבית החכם אם לא בוצעו בפועל. כרגע את מנהלת שיחה בלבד."
+                        ),
+                        maxOutputToken = 512
+                    )
+                )
+                engine = candidate
+                conversation = chat
+                ready = true
+                onStatus("גיטי מוכנה לעבודה מקומית, גם בלי אינטרנט.")
+            } catch (error: Exception) {
+                ready = false
+                onStatus("הפעלת המודל המקומי נכשלה: ${error.message ?: "שגיאה לא ידועה"}.")
+            }
+        }
+    }
+
+    private fun downloadModel() {
+        val partial = File(appContext.filesDir, "gemma-4-E2B-it.litertlm.part")
+        onStatus("מורידה מודל מקומי (כ־2.6GB). אפשר להשאיר את האפליקציה פתוחה…")
+        var connection: HttpURLConnection? = null
+        try {
+            connection = (URL(MODEL_URL).openConnection() as HttpURLConnection).apply {
+                connectTimeout = 20000
+                readTimeout = 60000
+                instanceFollowRedirects = true
+                setRequestProperty("User-Agent", "Giti-Android")
+            }
+            val status = connection.responseCode
+            if (status !in 200..299) throw IllegalStateException("שרת ההורדה החזיר $status")
+            val total = connection.contentLengthLong.takeIf { it > 0 } ?: EXPECTED_BYTES
+            connection.inputStream.use { input ->
+                partial.outputStream().buffered().use { output ->
+                    val buffer = ByteArray(1024 * 1024)
+                    var count: Long
+                    var downloaded = 0L
+                    var lastPercent = -1
+                    while (input.read(buffer).also { count = it } != -1) {
+                        output.write(buffer, 0, count)
+                        downloaded += count
+                        val percent = ((downloaded * 100) / total).toInt().coerceIn(0, 100)
+                        if (percent != lastPercent) {
+                            lastPercent = percent
+                            onStatus("מורידה את המודל של גיטי… $percent%")
+                        }
+                    }
+                }
+            }
+            if (partial.length() < EXPECTED_BYTES) {
+                throw IllegalStateException("הקובץ שהתקבל קטן מהצפוי; אפשר לנסות שוב.")
+            }
+            if (modelFile.exists()) modelFile.delete()
+            if (!partial.renameTo(modelFile)) throw IllegalStateException("לא ניתן לשמור את קובץ המודל.")
+        } finally {
+            connection?.disconnect()
+            if (partial.exists() && partial.length() < EXPECTED_BYTES) partial.delete()
+        }
+    }
+
+    fun send(message: String, callback: (Result<String>) -> Unit) {
+        executor.execute {
+            try {
+                val activeConversation = conversation
+                    ?: throw IllegalStateException("צריך להוריד ולהפעיל קודם את המודל המקומי.")
+                val answer = activeConversation.sendMessage(message).toString().trim()
+                callback(Result.success(answer))
+            } catch (error: Exception) {
+                callback(Result.failure(error))
+            }
+        }
+    }
+
+    fun close() {
+        executor.execute {
+            ready = false
+            try { conversation?.close() } catch (_: Exception) {}
+            conversation = null
+            try { engine?.close() } catch (_: Exception) {}
+            engine = null
+        }
+        executor.shutdown()
+    }
+
+    companion object {
+        private const val MODEL_URL =
+            "https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/resolve/main/gemma-4-E2B-it.litertlm"
+        private const val EXPECTED_BYTES = 2_583_085_056L
+    }
+}
