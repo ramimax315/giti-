@@ -1,6 +1,7 @@
 package com.giti.assistant
 
 import android.content.Context
+import android.os.StatFs
 import com.google.ai.edge.litertlm.Backend
 import com.google.ai.edge.litertlm.Contents
 import com.google.ai.edge.litertlm.Conversation
@@ -24,14 +25,22 @@ class LocalAiEngine(
     private val executor = Executors.newSingleThreadExecutor()
     private val modelFile = File(appContext.filesDir, "gemma-4-E2B-it.litertlm")
     @Volatile private var ready = false
+    @Volatile private var preparing = false
     private var engine: Engine? = null
     private var conversation: Conversation? = null
 
     fun isReady(): Boolean = ready
 
     fun prepare() {
+        if (ready || preparing) return
+        preparing = true
         executor.execute {
             try {
+                val storage = StatFs(appContext.filesDir.absolutePath)
+                val freeBytes = storage.availableBytes
+                if ((!modelFile.exists() || modelFile.length() < EXPECTED_BYTES) && freeBytes < MIN_FREE_BYTES) {
+                    throw IllegalStateException("אין מספיק מקום פנוי. צריך לפחות 3GB פנויים להורדה ולהפעלה.")
+                }
                 if (!modelFile.exists() || modelFile.length() < EXPECTED_BYTES) {
                     downloadModel()
                 }
@@ -56,6 +65,7 @@ class LocalAiEngine(
                     )
                     candidate.initialize()
                 }
+                engine = candidate
                 val chat = candidate.createConversation(
                     ConversationConfig(
                         systemInstruction = Contents.of(
@@ -63,13 +73,18 @@ class LocalAiEngine(
                         ),
                     )
                 )
-                engine = candidate
                 conversation = chat
                 ready = true
                 onStatus("גיטי מוכנה לעבודה מקומית, גם בלי אינטרנט.")
             } catch (error: Exception) {
                 ready = false
+                try { conversation?.close() } catch (_: Exception) {}
+                conversation = null
+                try { engine?.close() } catch (_: Exception) {}
+                engine = null
                 onStatus("הפעלת המודל המקומי נכשלה: ${error.message ?: "שגיאה לא ידועה"}.")
+            } finally {
+                preparing = false
             }
         }
     }
@@ -144,5 +159,6 @@ class LocalAiEngine(
         private const val MODEL_URL =
             "https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/resolve/main/gemma-4-E2B-it.litertlm"
         private const val EXPECTED_BYTES = 2_583_085_056L
+        private const val MIN_FREE_BYTES = 3_221_225_472L
     }
 }
