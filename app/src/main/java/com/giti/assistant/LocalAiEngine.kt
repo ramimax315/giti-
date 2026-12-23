@@ -36,14 +36,26 @@ class LocalAiEngine(
                     downloadModel()
                 }
                 onStatus("המודל ירד. גיטי טוענת אותו לזיכרון…")
-                val candidate = Engine(
+                var candidate = Engine(
                     EngineConfig(
                         modelPath = modelFile.absolutePath,
                         backend = Backend.GPU(),
                         cacheDir = appContext.cacheDir.absolutePath
                     )
                 )
-                candidate.initialize()
+                try {
+                    candidate.initialize()
+                } catch (gpuError: Exception) {
+                    onStatus("ההאצה הגרפית לא זמינה במכשיר. מנסה להפעיל את גיטי במעבד הרגיל…")
+                    candidate = Engine(
+                        EngineConfig(
+                            modelPath = modelFile.absolutePath,
+                            backend = Backend.CPU(),
+                            cacheDir = appContext.cacheDir.absolutePath
+                        )
+                    )
+                    candidate.initialize()
+                }
                 val chat = candidate.createConversation(
                     ConversationConfig(
                         systemInstruction = Contents.of(
