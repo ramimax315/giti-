@@ -35,11 +35,16 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         super.onCreate(savedInstanceState)
         tts = TextToSpeech(this, this)
         localAi = LocalAiEngine(this) { message -> runOnUiThread { status.text = message } }
+        window.statusBarColor = Color.rgb(8, 13, 29)
+        window.navigationBarColor = Color.rgb(8, 13, 29)
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             layoutDirection = android.view.View.LAYOUT_DIRECTION_RTL
-            setBackgroundColor(Color.rgb(10, 14, 29))
-            setPadding(20, 24, 20, 20)
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(Color.rgb(12, 20, 42), Color.rgb(7, 11, 24))
+            )
+            setPadding(18, 18, 18, 16)
         }
         val scroll = ScrollView(this)
         val content = LinearLayout(this).apply {
@@ -63,15 +68,15 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
         header.addView(orb)
         header.addView(TextView(this).apply {
-            text = "גיטי"; textSize = 32f; setTextColor(Color.WHITE)
+            text = "ג י ט י"; textSize = 32f; setTextColor(Color.WHITE)
             gravity = android.view.Gravity.CENTER
         })
         header.addView(TextView(this).apply {
-            text = "העוזרת האישית שלך · גרסה 0.9"; textSize = 13f
+            text = "העוזרת האישית שלך · 0.11"; textSize = 13f
             setTextColor(Color.rgb(151, 166, 195)); gravity = android.view.Gravity.CENTER
         })
         status = TextView(this).apply {
-            text = "גיטי מוכנה. נו, מה עושים היום?"; textSize = 15f
+            text = "●  גיטי מחוברת ומוכנה"; textSize = 15f
             gravity = android.view.Gravity.CENTER
             setTextColor(Color.rgb(128, 235, 211)); setPadding(14, 15, 14, 15)
             background = panelBackground()
@@ -164,7 +169,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     }
     private fun button(label: String, color: Int, action: () -> Unit) = Button(this).apply {
         text = label; textSize = 15f; setTextColor(Color.WHITE)
-        background = GradientDrawable().apply { setColor(color); cornerRadius = 20f }
+        background = GradientDrawable().apply { setColor(color); cornerRadius = 24f }
         setPadding(12, 7, 12, 7); setOnClickListener { action() }
         layoutParams = fullWidth()
     }
