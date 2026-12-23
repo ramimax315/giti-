@@ -110,6 +110,10 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         content.addView(button("⏹️ כיבוי האזנה ברקע", Color.rgb(95, 55, 60)) { stopWakeListening() })
         content.addView(sectionTitle("הגדרות וחיבורים"))
         content.addView(button("🎵 בחירת אפליקציית מוזיקה", Color.rgb(43, 76, 103)) { chooseMusicApp() })
+        content.addView(button("🔐 הפעלת שליטה במכשיר (הרשאת נגישות)", Color.rgb(55, 92, 112)) {
+            try { startActivity(Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
+            catch (_: Exception) { reply("לא הצלחתי לפתוח את הגדרות הנגישות.") }
+        })
         content.addView(sectionTitle("קיצורי דרך"))
         content.addView(button("🧭 פתיחת Waze", Color.rgb(29, 43, 69)) { openWaze("") })
         content.addView(button("🏠 פתיחת Smart Life", Color.rgb(29, 43, 69)) { openApp("com.tuya.smartlife", "Smart Life") })
