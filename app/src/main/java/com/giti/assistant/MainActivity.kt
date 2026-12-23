@@ -61,7 +61,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             gravity = android.view.Gravity.CENTER
         })
         header.addView(TextView(this).apply {
-            text = "העוזרת האישית שלך · גרסה 0.5"; textSize = 13f
+            text = "העוזרת האישית שלך · גרסה 0.7"; textSize = 13f
             setTextColor(Color.rgb(151, 166, 195)); gravity = android.view.Gravity.CENTER
         })
         status = TextView(this).apply {
@@ -175,9 +175,9 @@ Next: install and test the APK, download the local model on Wi-Fi, then implemen
     override fun onInit(result: Int) {
         if (result == TextToSpeech.SUCCESS) {
             val languageResult = tts.setLanguage(Locale("he", "IL"))
-            // Slightly quicker, more expressive delivery; the actual Hebrew voice depends on the device TTS engine.
-            tts.setSpeechRate(1.04f)
-            tts.setPitch(1.08f)
+            // Faster, more natural delivery; Hebrew voice quality still depends on the device TTS engine.
+            tts.setSpeechRate(1.18f)
+            tts.setPitch(1.02f)
             if (languageResult == TextToSpeech.LANG_MISSING_DATA ||
                 languageResult == TextToSpeech.LANG_NOT_SUPPORTED) {
                 runOnUiThread { status.text = "כדי שגיטי תדבר בעברית, צריך להתקין קול עברי בהגדרות המכשיר." }
