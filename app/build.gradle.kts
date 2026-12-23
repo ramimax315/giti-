@@ -2,7 +2,7 @@ plugins { id("com.android.application"); id("org.jetbrains.kotlin.android") }
 android {
     namespace = "com.giti.assistant"
     compileSdk = 35
-    defaultConfig { applicationId = "com.giti.assistant"; minSdk = 26; targetSdk = 35; versionCode = 11; versionName = "0.11.0" }
+    defaultConfig { applicationId = "com.giti.assistant"; minSdk = 26; targetSdk = 35; versionCode = 12; versionName = "0.12.0" }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
