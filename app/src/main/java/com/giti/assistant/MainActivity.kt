@@ -264,6 +264,12 @@ Next: install and test the APK, download the local model on Wi-Fi, then implemen
                 val dest = s.replace(Regex("(?i)waze|ווייז|תפתחי|פתחי|תפתח|פתח|קחי אותי|קח אותי|נווטי|נווט|לכתובת"), "").replace(Regex("^\\s*(אל|ל)\\s*"), "").trim()
                 openWaze(dest)
             }
+            (lower.contains("smart life") || s.contains("סמארט לייף")) &&
+                (s.contains("תדליק") || s.contains("תפעיל") || s.contains("תכבה") || s.contains("כבה") || s.contains("הדלק")) ->
+                controlSmartApp("com.tuya.smartlife", "Smart Life", s)
+            (lower.contains("ewpe") || s.contains("מזגן")) &&
+                (s.contains("תדליק") || s.contains("תפעיל") || s.contains("תכבה") || s.contains("כבה") || s.contains("הדלק")) ->
+                controlSmartApp("com.gree.ewpesmart", "EWPE Smart", s)
             lower.contains("smart life") || s.contains("סמארט לייף") -> openApp("com.tuya.smartlife", "Smart Life")
             lower.contains("ewpe") || s.contains("מזגן") -> openApp("com.gree.ewpesmart", "EWPE Smart")
             s.contains("טיימר") -> {
@@ -360,6 +366,21 @@ Next: install and test the APK, download the local model on Wi-Fi, then implemen
         val uri = Uri.parse("https://waze.com/ul?q=${Uri.encode(destination)}&navigate=yes")
         try { startActivity(Intent(Intent.ACTION_VIEW, uri)); reply("פותחת ניווט ל $destination ב-Waze.") }
         catch (_: Exception) { reply("לא הצלחתי לפתוח את Waze.") }
+    }
+
+    private fun controlSmartApp(pkg: String, name: String, spoken: String) {
+        val turnOn = spoken.contains("תדליק") || spoken.contains("תפעיל") || spoken.contains("הדלק")
+        val action = if (turnOn) "on" else "off"
+        prefs.edit().putString("giti_target_package", pkg).putString("giti_power_action", action).apply()
+        val launch = packageManager.getLaunchIntentForPackage(pkg)
+        if (launch == null) {
+            reply("$name לא נמצאה מותקנת.")
+            return
+        }
+        val verb = if (turnOn) "להדליק" else "לכבות"
+        reply("פותחת את $name ומנסה $verb דרך המסך.")
+        launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        startActivity(launch)
     }
 
     private fun openApp(pkg: String, name: String) {
