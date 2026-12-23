@@ -133,7 +133,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         setContentView(root)
         if (intent?.getBooleanExtra(WakeWordService.EXTRA_WAKE, false) == true) {
             intent.removeExtra(WakeWordService.EXTRA_WAKE)
-            status.postDelayed({ reply("כן, מקשיבה"); status.postDelayed({ listen() }, 1300) }, 700)
+            status.postDelayed({ reply("שומעת"); status.postDelayed({ listen() }, 1300) }, 700)
         }
     }
 
@@ -142,7 +142,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         setIntent(intent)
         if (intent?.getBooleanExtra(WakeWordService.EXTRA_WAKE, false) == true) {
             intent.removeExtra(WakeWordService.EXTRA_WAKE)
-            status.postDelayed({ reply("כן, מקשיבה"); status.postDelayed({ listen() }, 1300) }, 500)
+            status.postDelayed({ reply("שומעת"); status.postDelayed({ listen() }, 1300) }, 500)
         }
     }
 
