@@ -8,6 +8,7 @@ import android.app.Service
 import android.content.Intent
 import android.os.Build
 import android.os.IBinder
+import android.util.Log
 import com.openwakeword.OpenWakeWord
 
 /**
@@ -17,6 +18,7 @@ import com.openwakeword.OpenWakeWord
 class WakeWordService : Service() {
     private var detector: OpenWakeWord? = null
     private var started = false
+    private var lastScore = 0f
 
     override fun onCreate() {
         super.onCreate()
@@ -38,7 +40,8 @@ class WakeWordService : Service() {
         val notification = Notification.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_btn_speak_now)
             .setContentTitle("גיטי מאזינה")
-            .setContentText("האזנה מקומית פעילה. אמור: Hey Jarvis. לחץ לעצירה.")
+            .setContentText("האזנה מקומית פעילה. אמור בקול ברור: Hey Jarvis. לחץ לפתיחה או לעצירה.")
+            .setContentIntent(PendingIntent.getActivity(this, 3, Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
             .setOngoing(true)
             .addAction(android.R.drawable.ic_media_pause, "עצירת האזנה", stopIntent)
             .build()
@@ -49,12 +52,14 @@ class WakeWordService : Service() {
             detector = OpenWakeWord.Builder(this)
                 .setModel(OpenWakeWord.BuiltInModel.HEY_JARVIS)
                 // Slightly more sensitive for normal speaking distance from the phone.
-                .setThreshold(0.30f)
+                .setThreshold(0.18f)
                 .setDebounceMs(1800L)
                 .build()
             // Set active before starting, so an immediate callback is not discarded.
             started = true
-            detector?.start {
+            detector?.start { score ->
+                lastScore = score
+                Log.i("GitiWake", "Wake phrase detected; score=$score")
                 wakeGiti()
             }
         } catch (e: SecurityException) {
@@ -63,7 +68,7 @@ class WakeWordService : Service() {
             stopSelf()
             return START_NOT_STICKY
         } catch (e: Exception) {
-            updateNotification("שגיאה בהפעלת זיהוי מילת ההפעלה: " + (e.message ?: "לא ידועה"))
+            updateNotification("שגיאה בהפעלת זיהוי: " + (e.message ?: "לא ידועה"))
             stopForeground(STOP_FOREGROUND_REMOVE)
             stopSelf()
             return START_NOT_STICKY
@@ -91,12 +96,15 @@ class WakeWordService : Service() {
 
     private fun wakeGiti() {
         if (!started) return
+        updateNotification("זיהיתי את מילת ההפעלה (ציון ${"%.2f".format(lastScore)}). פותחת את גיטי… אם לא נפתחה, לחץ על ההתראה.")
         stopListening()
         val open = Intent(this, MainActivity::class.java).apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
             putExtra(EXTRA_WAKE, true)
         }
-        try { startActivity(open) } catch (_: Exception) {}
+        try { startActivity(open) } catch (e: Exception) {
+            updateNotification("זוהתה מילת ההפעלה, אבל אנדרואיד חסם פתיחה אוטומטית. לחץ על ההתראה כדי לדבר עם גיטי.")
+        }
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
     }
