@@ -42,6 +42,26 @@ class WakeWordService : Service() {
             }
         }
     }
+    // The library can silently exit its worker thread when AudioRecord or ONNX startup fails.
+    // Watch the actual worker, not only Android's microphone indicator.
+    private val workerWatchdog = object : Runnable {
+        override fun run() {
+            if (!started) return
+            val workerAlive = Thread.getAllStackTraces().keys.any {
+                it.name == "OpenWakeWord" && it.isAlive
+            }
+            if (!workerAlive) {
+                Log.e("GitiWake", "OpenWakeWord worker stopped unexpectedly")
+                updateNotification("מנוע Hey Jarvis נעצר ולא מזהה פקודות. בדוק הרשאות מיקרופון והפעל האזנה מחדש.")
+                stopListening()
+                stopForeground(STOP_FOREGROUND_REMOVE)
+                stopSelf()
+                return
+            }
+            handler.postDelayed(this, 3000L)
+        }
+    }
+
     private var lastScore = 0f
 
     override fun onCreate() {
@@ -90,6 +110,8 @@ class WakeWordService : Service() {
             startupChecks = 0
             handler.removeCallbacks(startupCheck)
             handler.postDelayed(startupCheck, 1200L)
+            handler.removeCallbacks(workerWatchdog)
+            handler.postDelayed(workerWatchdog, 12000L)
         } catch (e: SecurityException) {
             updateNotification("אין הרשאת מיקרופון. אשר הרשאה לגיטי והפעל שוב.")
             stopForeground(STOP_FOREGROUND_REMOVE)
@@ -107,7 +129,7 @@ class WakeWordService : Service() {
     private fun updateNotification(message: String) {
         val notification = Notification.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_dialog_alert)
-            .setContentTitle("גיטי לא הצליחה להתחיל להאזין")
+            .setContentTitle("גיטי – אבחון האזנה")
             .setContentText(message)
             .setAutoCancel(true)
             .build()
@@ -139,6 +161,7 @@ class WakeWordService : Service() {
 
     private fun stopListening() {
         handler.removeCallbacks(startupCheck)
+        handler.removeCallbacks(workerWatchdog)
         started = false
         try { detector?.stop() } catch (_: Exception) {}
         try { detector?.release() } catch (_: Exception) {}
