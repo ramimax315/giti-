@@ -150,7 +150,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         try {
             val service = Intent(this, WakeWordService::class.java)
             if (android.os.Build.VERSION.SDK_INT >= 26) startForegroundService(service) else startService(service)
-            status.text = "גיטי מאזינה ברקע. כרגע מילת ההפעלה הנתמכת היא באנגלית: Hey Jarvis."
+            status.text = "גיטי מאזינה ברקע. מילת ההפעלה הנתמכת היא Alexa באנגלית."
         } catch (e: Exception) {
             status.text = "לא הצלחתי להפעיל האזנה: ${e.message}"
         }
