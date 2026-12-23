@@ -67,7 +67,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             gravity = android.view.Gravity.CENTER
         })
         header.addView(TextView(this).apply {
-            text = "העוזרת האישית שלך · גרסה 0.2"; textSize = 13f
+            text = "העוזרת האישית שלך · גרסה 0.3"; textSize = 13f
             setTextColor(Color.rgb(151, 166, 195)); gravity = android.view.Gravity.CENTER
         })
         status = TextView(this).apply {
@@ -103,6 +103,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         content.addView(button("🧭 פתיחת Waze", Color.rgb(29, 43, 69)) { openWaze("") })
         content.addView(button("🏠 פתיחת Smart Life", Color.rgb(29, 43, 69)) { openApp("com.tuya.smartlife", "Smart Life") })
         content.addView(button("❄️ פתיחת EWPE Smart", Color.rgb(29, 43, 69)) { openApp("com.gree.ewpesmart", "EWPE Smart") })
+        content.addView(button("📞 חיוג", Color.rgb(29, 43, 69)) { dialDialog() })
+        content.addView(button("✉️ הכנת הודעה", Color.rgb(29, 43, 69)) { smsDialog() })
         content.addView(button("⏱️ טיימר 5 דקות", Color.rgb(29, 43, 69)) {
             command.setText("טיימר 5 דקות"); runCommand(command.text.toString())
         })
@@ -141,13 +143,13 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         val handoff = """
 === GITI PROJECT HANDOFF ===
 Project: גיטי – Android assistant
-Project version: 0.1.0
+Project version: 0.3.0
 Package: com.giti.assistant
-Implemented: Hebrew RTL interface, text commands, speech recognition request, Android text-to-speech, Waze launch, Smart Life launch, EWPE Smart launch, dialer, SMS draft with user confirmation, timer, local last-status storage.
-Requirements: Hebrew female humorous Hasidic-style voice; wake phrase "היי גיטי"; natural AI conversation; Android actions; Waze; Smart Life; GREE EWPE; SpotifyWeb (package unknown); reminders; one final APK.
-Not implemented: always-on wake word/background microphone service; AI backend; real smart-home device control; direct GREE control; SpotifyWeb identification; persistent reminders; signed release APK.
-Important: Smart Life and EWPE buttons only open their apps; they do not control devices directly. Do not store passwords or API keys in source.
-Next: continue native Android development, investigate authorized integrations, build and test APK.
+Implemented in this build: Hebrew RTL Android interface; typed commands; speech recognition through Android; Hebrew Android TTS with adjusted rate/pitch; AI chat request to the configured Railway endpoint; Waze, Smart Life, EWPE Smart, timer, dialer and SMS draft actions; local chat history.
+Product requirements: assistant name גיטי; wake phrase "היי גיטי"; feminine Hebrew voice with humorous exaggerated Ashkenazi-Hasidic character; natural contextual conversation; safe Android actions with user confirmation for calls/messages.
+Not implemented: always-on wake phrase/background microphone service; direct Smart Life/Tuya or GREE device control; SpotifyWeb identification; persistent reminders; signed release APK.
+Important: Smart Life and EWPE buttons only open their apps; they do not control devices directly. Hebrew voice quality depends on the Hebrew TTS voice installed on the Android device. Do not store passwords or API keys in source.
+Next: test the new APK on-device, verify AI endpoint responses, then implement structured Android actions and authorized smart-home integrations.
 === END GITI PROJECT HANDOFF ===
         """.trimIndent()
         val text = TextView(this).apply {
@@ -176,7 +178,16 @@ Next: continue native Android development, investigate authorized integrations, 
     }
 
     override fun onInit(result: Int) {
-        if (result == TextToSpeech.SUCCESS) tts.setLanguage(Locale("he", "IL"))
+        if (result == TextToSpeech.SUCCESS) {
+            val languageResult = tts.setLanguage(Locale("he", "IL"))
+            // Slightly quicker, more expressive delivery; the actual Hebrew voice depends on the device TTS engine.
+            tts.setSpeechRate(1.04f)
+            tts.setPitch(1.08f)
+            if (languageResult == TextToSpeech.LANG_MISSING_DATA ||
+                languageResult == TextToSpeech.LANG_NOT_SUPPORTED) {
+                runOnUiThread { status.text = "כדי שגיטי תדבר בעברית, צריך להתקין קול עברי בהגדרות המכשיר." }
+            }
+        }
     }
 
     private fun listen() {
