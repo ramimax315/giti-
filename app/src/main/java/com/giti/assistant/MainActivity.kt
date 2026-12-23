@@ -106,7 +106,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         content.addView(button("שליחה לגיטי", Color.rgb(76, 157, 170)) { runCommand(command.text.toString()) })
         content.addView(button("⬇️ הורדת המוח המקומי של גיטי (כ־2.6GB)", Color.rgb(55, 104, 90)) { prepareLocalAi() })
         content.addView(button("🎙️ דברו עם גיטי", Color.rgb(39, 65, 95)) { listen() })
-        content.addView(button("🎧 הפעלת האזנה ברקע – Hey Jarvis", Color.rgb(38, 112, 93)) { startWakeListening() })
+        content.addView(button("🎧 הפעלת האזנה ברקע – אמור Hey Jarvis", Color.rgb(38, 112, 93)) { startWakeListening() })
         content.addView(button("⏹️ כיבוי האזנה ברקע", Color.rgb(95, 55, 60)) { stopWakeListening() })
         content.addView(sectionTitle("הגדרות וחיבורים"))
         content.addView(button("🎵 בחירת אפליקציית מוזיקה", Color.rgb(43, 76, 103)) { chooseMusicApp() })
@@ -129,7 +129,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         setContentView(root)
         if (intent?.getBooleanExtra(WakeWordService.EXTRA_WAKE, false) == true) {
             intent.removeExtra(WakeWordService.EXTRA_WAKE)
-            status.postDelayed({ reply("שומעת"); status.postDelayed({ listen() }, 1300) }, 700)
+            status.postDelayed({ reply("שומעת. מה תרצה?"); status.postDelayed({ listen() }, 1300) }, 700)
         }
     }
 
@@ -138,7 +138,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         setIntent(intent)
         if (intent?.getBooleanExtra(WakeWordService.EXTRA_WAKE, false) == true) {
             intent.removeExtra(WakeWordService.EXTRA_WAKE)
-            status.postDelayed({ reply("שומעת"); status.postDelayed({ listen() }, 1300) }, 500)
+            status.postDelayed({ reply("שומעת. מה תרצה?"); status.postDelayed({ listen() }, 1300) }, 500)
         }
     }
 
@@ -150,7 +150,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         try {
             val service = Intent(this, WakeWordService::class.java)
             if (android.os.Build.VERSION.SDK_INT >= 26) startForegroundService(service) else startService(service)
-            status.text = "מפעילה זיהוי מקומי. אמור: Hey Jarvis."
+            status.text = "גיטי מאזינה ברקע. כרגע מילת ההפעלה הנתמכת היא באנגלית: Hey Jarvis."
         } catch (e: Exception) {
             status.text = "לא הצלחתי להפעיל האזנה: ${e.message}"
         }
