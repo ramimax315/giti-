@@ -321,7 +321,7 @@ Next: install and test the APK, download the local model on Wi-Fi, then implemen
 
     private fun handleContactCall(commandText: String) {
         var name = commandText.replace(Regex("(?i)גיטי|בבקשה|תתקשרי|תתקשר|תחייגי|תחייג|חייגי|חייג"), " ").trim()
-        name = name.replace(Regex("^[ללא]\s*"), "").trim()
+        name = name.replace(Regex("^[ללא]\\s*"), "").trim()
         if (name.isBlank()) {
             reply("למי להתקשר? תגיד לי שם של איש קשר.")
             return
