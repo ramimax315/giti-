@@ -16,7 +16,7 @@ import com.openwakeword.OpenWakeWord
 
 /**
  * Quiet, on-device wake-word detection. No Android SpeechRecognizer restart loop.
- * The built-in model listens for the English phrase "Hey Jarvis".
+ * The built-in model listens for the English phrase "Alexa".
  */
 class WakeWordService : Service() {
     private var detector: OpenWakeWord? = null
@@ -31,7 +31,7 @@ class WakeWordService : Service() {
                 audioManager.activeRecordingConfigurations.isNotEmpty()
             } else true
             if (recording) {
-                updateNotification("המיקרופון פעיל. מילת ההפעלה הנתמכת: Hey Jarvis באנגלית.")
+                updateNotification("המיקרופון פעיל. מילת ההפעלה הנתמכת: Alexa באנגלית.")
             } else if (++startupChecks < 8) {
                 handler.postDelayed(this, 750L)
             } else {
@@ -52,7 +52,7 @@ class WakeWordService : Service() {
             }
             if (!workerAlive) {
                 Log.e("GitiWake", "OpenWakeWord worker stopped unexpectedly")
-                updateNotification("מנוע Hey Jarvis נעצר ולא מזהה פקודות. בדוק הרשאות מיקרופון והפעל האזנה מחדש.")
+                updateNotification("מנוע Alexa נעצר ולא מזהה פקודות. בדוק הרשאות מיקרופון והפעל האזנה מחדש.")
                 stopListening()
                 stopForeground(STOP_FOREGROUND_REMOVE)
                 stopSelf()
@@ -84,7 +84,7 @@ class WakeWordService : Service() {
         val notification = Notification.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_btn_speak_now)
             .setContentTitle("גיטי מאזינה")
-            .setContentText("האזנה מקומית פעילה. אמור בקול ברור: Hey Jarvis. לחץ לפתיחה או לעצירה.")
+            .setContentText("האזנה מקומית פעילה. אמור בקול ברור: Alexa. לחץ לפתיחה או לעצירה.")
             .setContentIntent(PendingIntent.getActivity(this, 3, Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP).putExtra(EXTRA_WAKE, true), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
             .setOngoing(true)
             .addAction(android.R.drawable.ic_media_pause, "עצירת האזנה", stopIntent)
@@ -94,9 +94,9 @@ class WakeWordService : Service() {
         if (started) return START_STICKY
         try {
             detector = OpenWakeWord.Builder(this)
-                .setModel(OpenWakeWord.BuiltInModel.HEY_JARVIS)
+                .setModel(OpenWakeWord.BuiltInModel.ALEXA)
                 // Slightly more sensitive for normal speaking distance from the phone.
-                .setThreshold(0.18f)
+                .setThreshold(0.40f)
                 .setDebounceMs(1800L)
                 .build()
             // Set active before starting, so an immediate callback is not discarded.
