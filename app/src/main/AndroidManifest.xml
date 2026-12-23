@@ -3,6 +3,7 @@
     <queries>
         <package android:name="com.tuya.smartlife"/>
         <package android:name="com.gree.ewpesmart"/>
+        <intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent>
     </queries>
     <uses-permission android:name="android.permission.RECORD_AUDIO"/>
     <uses-permission android:name="android.permission.READ_CONTACTS"/>
