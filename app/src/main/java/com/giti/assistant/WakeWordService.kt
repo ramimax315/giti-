@@ -48,18 +48,20 @@ class WakeWordService : Service() {
         try {
             detector = OpenWakeWord.Builder(this)
                 .setModel(OpenWakeWord.BuiltInModel.HEY_JARVIS)
-                .setThreshold(0.5f)
-                .setDebounceMs(2500L)
+                .setThreshold(0.38f)
+                .setDebounceMs(1800L)
                 .build()
             detector?.start {
                 wakeGiti()
             }
             started = true
-        } catch (_: SecurityException) {
+        } catch (e: SecurityException) {
+            updateNotification("אין הרשאת מיקרופון. אשר הרשאה לגיטי והפעל שוב.")
             stopForeground(STOP_FOREGROUND_REMOVE)
             stopSelf()
             return START_NOT_STICKY
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            updateNotification("שגיאה בהפעלת זיהוי מילת ההפעלה: " + (e.message ?: "לא ידועה"))
             stopForeground(STOP_FOREGROUND_REMOVE)
             stopSelf()
             return START_NOT_STICKY
@@ -67,6 +69,15 @@ class WakeWordService : Service() {
         return START_STICKY
     }
 
+    private fun updateNotification(message: String) {
+        val notification = Notification.Builder(this, CHANNEL_ID)
+            .setSmallIcon(android.R.drawable.ic_dialog_alert)
+            .setContentTitle("גיטי לא הצליחה להתחיל להאזין")
+            .setContentText(message)
+            .setAutoCancel(true)
+            .build()
+        getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID + 1, notification)
+    }
     private fun createChannel() {
         if (Build.VERSION.SDK_INT >= 26) {
             val channel = NotificationChannel(
