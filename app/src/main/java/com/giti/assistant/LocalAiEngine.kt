@@ -9,6 +9,7 @@ import com.google.ai.edge.litertlm.ConversationConfig
 import com.google.ai.edge.litertlm.Engine
 import com.google.ai.edge.litertlm.EngineConfig
 import java.io.File
+import java.io.FileOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.concurrent.Executors
@@ -123,7 +124,7 @@ class LocalAiEngine(
             val total = rangeTotal ?: if (append && responseLength > 0L) downloaded + responseLength else EXPECTED_BYTES
 
             connection.inputStream.use { input ->
-                partial.outputStream().buffered().use { output ->
+                FileOutputStream(partial, append).buffered().use { output ->
                     val buffer = ByteArray(256 * 1024)
                     var count: Int
                     var lastPercent = -1
