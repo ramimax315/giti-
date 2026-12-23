@@ -102,42 +102,74 @@ class LocalAiEngine(
 
         var connection: HttpURLConnection? = null
         try {
-            connection = (URL(MODEL_URL).openConnection() as HttpURLConnection).apply {
-                connectTimeout = 30000
-                readTimeout = 120000
-                instanceFollowRedirects = true
-                setRequestProperty("User-Agent", "Giti-Android")
-                if (downloaded > 0L) setRequestProperty("Range", "bytes=$downloaded-")
-            }
+            // A stale/invalid partial offset can make the host return HTTP 416.
+            // In that case discard the partial file and retry once from byte zero.
+            var retriedFromZero = false
+            while (true) {
+                connection = (URL(MODEL_URL).openConnection() as HttpURLConnection).apply {
+                    connectTimeout = 30000
+                    readTimeout = 120000
+                    instanceFollowRedirects = true
+                    setRequestProperty("User-Agent", "Giti-Android")
+                    if (downloaded > 0L) setRequestProperty("Range", "bytes=$downloaded-")
+                }
 
-            val status = connection.responseCode
-            val append = downloaded > 0L && status == HttpURLConnection.HTTP_PARTIAL
-            if (status != HttpURLConnection.HTTP_OK && !append) {
-                throw IllegalStateException("שרת ההורדה החזיר $status")
-            }
-            if (!append) downloaded = 0L
+                val status = connection.responseCode
+                if (status == 416 && downloaded > 0L && !retriedFromZero) {
+                    connection.disconnect()
+                    connection = null
+                    if (!partial.delete() && partial.exists()) {
+                        throw IllegalStateException("השרת החזיר 416 ולא ניתן לאפס את קובץ ההורדה החלקי.")
+                    }
+                    downloaded = 0L
+                    retriedFromZero = true
+                    onStatus("ההמשך הקודם של ההורדה אינו תקין. מתחילה הורדה מחדש…")
+                    continue
+                }
 
-            val rangeTotal = connection.getHeaderField("Content-Range")
-                ?.substringAfterLast("/")
-                ?.toLongOrNull()
-            val responseLength = connection.contentLengthLong.takeIf { it > 0L } ?: 0L
-            val total = rangeTotal ?: if (append && responseLength > 0L) downloaded + responseLength else EXPECTED_BYTES
+                val append = downloaded > 0L && status == HttpURLConnection.HTTP_PARTIAL
+                if (status != HttpURLConnection.HTTP_OK && !append) {
+                    throw IllegalStateException("שרת ההורדה החזיר $status")
+                }
+                if (!append) downloaded = 0L
 
-            connection.inputStream.use { input ->
-                FileOutputStream(partial, append).buffered().use { output ->
-                    val buffer = ByteArray(256 * 1024)
-                    var count: Int
-                    var lastPercent = -1
-                    while (input.read(buffer).also { count = it } != -1) {
-                        output.write(buffer, 0, count)
-                        downloaded += count.toLong()
-                        val percent = ((downloaded * 100L) / total.coerceAtLeast(1L)).toInt().coerceIn(0, 100)
-                        if (percent != lastPercent) {
-                            lastPercent = percent
-                            onStatus("מורידה את המודל של גיטי… $percent%")
+                val contentRange = connection.getHeaderField("Content-Range")
+                if (append && contentRange != null) {
+                    val rangeStart = Regex("^bytes (\\d+)-").find(contentRange)?.groupValues?.get(1)?.toLongOrNull()
+                    if (rangeStart != null && rangeStart != downloaded) {
+                        connection.disconnect()
+                        connection = null
+                        if (!partial.delete() && partial.exists()) {
+                            throw IllegalStateException("מיקום ההמשך שקיבלנו מהשרת אינו תואם לקובץ החלקי.")
+                        }
+                        downloaded = 0L
+                        if (retriedFromZero) throw IllegalStateException("שרת ההורדה החזיר טווח נתונים לא תקין.")
+                        retriedFromZero = true
+                        continue
+                    }
+                }
+
+                val rangeTotal = contentRange?.substringAfterLast("/")?.toLongOrNull()
+                val responseLength = connection.contentLengthLong.takeIf { it > 0L } ?: 0L
+                val total = rangeTotal ?: if (append && responseLength > 0L) downloaded + responseLength else EXPECTED_BYTES
+
+                connection.inputStream.use { input ->
+                    FileOutputStream(partial, append).buffered().use { output ->
+                        val buffer = ByteArray(256 * 1024)
+                        var count: Int
+                        var lastPercent = -1
+                        while (input.read(buffer).also { count = it } != -1) {
+                            output.write(buffer, 0, count)
+                            downloaded += count.toLong()
+                            val percent = ((downloaded * 100L) / total.coerceAtLeast(1L)).toInt().coerceIn(0, 100)
+                            if (percent != lastPercent) {
+                                lastPercent = percent
+                                onStatus("מורידה את המודל של גיטי… $percent%")
+                            }
                         }
                     }
                 }
+                break
             }
 
             if (partial.length() != EXPECTED_BYTES) {
