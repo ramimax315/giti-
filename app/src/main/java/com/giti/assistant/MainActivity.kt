@@ -13,11 +13,6 @@ import android.speech.RecognizerIntent
 import android.speech.tts.TextToSpeech
 import android.widget.*
 import java.util.Locale
-import java.net.HttpURLConnection
-import java.net.URL
-import org.json.JSONArray
-import org.json.JSONObject
-import java.util.concurrent.Executors
 
 class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private lateinit var tts: TextToSpeech
@@ -26,15 +21,14 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private val prefs by lazy { getSharedPreferences("giti", MODE_PRIVATE) }
     private val speechRequest = 41
     private val micRequest = 42
-    private val network = Executors.newSingleThreadExecutor()
-    private val conversation = mutableListOf<JSONObject>()
-    private val gitiEndpoint = "https://giti-api-production.up.railway.app/api/giti-chat"
+    private lateinit var localAi: LocalAiEngine
 
     private lateinit var history: TextView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         tts = TextToSpeech(this, this)
+        localAi = LocalAiEngine(this) { message -> runOnUiThread { status.text = message } }
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             layoutDirection = android.view.View.LAYOUT_DIRECTION_RTL
@@ -98,6 +92,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
         content.addView(command, fullWidth())
         content.addView(button("שליחה לגיטי", Color.rgb(76, 157, 170)) { runCommand(command.text.toString()) })
+        content.addView(button("⬇️ הורדת המוח המקומי של גיטי (כ־2.6GB)", Color.rgb(55, 104, 90)) { prepareLocalAi() })
         content.addView(button("🎙️ דברו עם גיטי", Color.rgb(39, 65, 95)) { listen() })
         content.addView(sectionTitle("קיצורי דרך"))
         content.addView(button("🧭 פתיחת Waze", Color.rgb(29, 43, 69)) { openWaze("") })
@@ -241,53 +236,27 @@ Next: test the new APK on-device, verify AI endpoint responses, then implement s
         command.setText("")
     }
 
+    private fun prepareLocalAi() {
+        if (localAi.isReady()) {
+            reply("המודל המקומי כבר מוכן. אפשר לדבר איתי גם בלי אינטרנט.")
+            return
+        }
+        status.text = "מתחילה הכנה של גיטי המקומית…"
+        localAi.prepare()
+    }
+
     private fun askGiti(userText: String) {
-        status.text = "גיטי חושבת רגע…"
-        conversation.add(JSONObject().put("role", "user").put("content", userText))
-        while (conversation.size > 12) conversation.removeAt(0)
-        val payload = JSONArray()
-        conversation.forEach { payload.put(it) }
-        network.execute {
-            var connection: HttpURLConnection? = null
-            try {
-                connection = (URL(gitiEndpoint).openConnection() as HttpURLConnection).apply {
-                    requestMethod = "POST"
-                    connectTimeout = 15000
-                    readTimeout = 35000
-                    doOutput = true
-                    setRequestProperty("Content-Type", "application/json; charset=utf-8")
-                    setRequestProperty("Accept", "application/json")
-                }
-                val body = JSONObject().put("messages", payload).toString()
-                connection.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
-                val code = connection.responseCode
-                val stream = if (code in 200..299) connection.inputStream else connection.errorStream
-                val responseText = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
-                if (code !in 200..299) {
-                    val serverError = try { JSONObject(responseText).optString("error") } catch (_: Exception) { "" }
-                    val message = if (serverError.isNotBlank()) serverError else when (code) {
-                        429 -> "יש עומס או שמכסת ה‑API הסתיימה. צריך לבדוק את מכסת השימוש בחשבון OpenAI API."
-                        401, 403 -> "השרת לא מצליח לאמת את מפתח ה‑API או שאין לחשבון הרשאה."
-                        404 -> "כתובת השירות או המודל שהוגדרו אינם נמצאים."
-                        else -> "שירות גיטי החזיר שגיאה ($code)."
+        if (!localAi.isReady()) {
+            reply("כדי לדבר איתי בחינם וללא שרת חיצוני, צריך ללחוץ קודם על הורדת המוח המקומי. ההורדה היא בערך 2.6GB ודורשת Wi-Fi ומקום פנוי.")
+            return
+        }
+        status.text = "גיטי חושבת במכשיר…"
+        localAi.send(userText) { result ->
+            runOnUiThread {
+                result.onSuccess { answer -> reply(answer) }
+                    .onFailure { error ->
+                        reply("המודל המקומי נתקל בבעיה: ${error.message ?: "שגיאה לא ידועה"}")
                     }
-                    throw IllegalStateException(message)
-                }
-                val answer = JSONObject(responseText).optString("reply").trim()
-                if (answer.isBlank()) throw IllegalStateException("Empty reply")
-                runOnUiThread {
-                    conversation.add(JSONObject().put("role", "assistant").put("content", answer))
-                    while (conversation.size > 12) conversation.removeAt(0)
-                    reply(answer)
-                }
-            } catch (error: Exception) {
-                runOnUiThread {
-                    val detail = error.message?.takeIf { it.isNotBlank() }
-                        ?: "לא הצלחתי להתחבר לשירות כרגע. בדוק את חיבור האינטרנט."
-                    reply("גיטי: $detail")
-                }
-            } finally {
-                connection?.disconnect()
             }
         }
     }
@@ -333,7 +302,7 @@ Next: test the new APK on-device, verify AI endpoint responses, then implement s
     }
 
     override fun onDestroy() {
-        network.shutdownNow()
+        if (::localAi.isInitialized) localAi.close()
         if (::tts.isInitialized) { tts.stop(); tts.shutdown() }
         super.onDestroy()
     }
