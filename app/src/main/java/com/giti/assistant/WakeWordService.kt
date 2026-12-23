@@ -127,10 +127,22 @@ class WakeWordService : Service() {
     }
 
     private fun updateNotification(message: String) {
+        // Android may block launching an Activity directly from a background microphone
+        // service. Keep a user-tappable notification as the reliable handoff to the
+        // foreground conversation screen.
+        val openAssistant = Intent(this, MainActivity::class.java).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            putExtra(EXTRA_WAKE, true)
+        }
+        val openPendingIntent = PendingIntent.getActivity(
+            this, 4, openAssistant,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
         val notification = Notification.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_dialog_alert)
-            .setContentTitle("אלקסה – אבחון האזנה")
-            .setContentText(message)
+            .setContentTitle("אלקסה – זוהתה מילת ההפעלה")
+            .setContentText("$message לחץ כאן כדי לדבר עם אלקסה.")
+            .setContentIntent(openPendingIntent)
             .setAutoCancel(true)
             .build()
         getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID + 1, notification)
