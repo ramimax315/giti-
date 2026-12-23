@@ -355,6 +355,7 @@ Next: install and test the APK, download the local model on Wi-Fi, then implemen
     }
 
     private fun openWaze(destination: String) {
+        if (destination.isBlank()) { reply("לאיזו כתובת לנווט?"); return }
         val uri = Uri.parse("https://waze.com/ul?q=${Uri.encode(destination)}&navigate=yes")
         try { startActivity(Intent(Intent.ACTION_VIEW, uri)); reply("פותחת ניווט ל $destination ב-Waze.") }
         catch (_: Exception) { reply("לא הצלחתי לפתוח את Waze.") }
