@@ -127,9 +127,8 @@ class WakeWordService : Service() {
     }
 
     private fun updateNotification(message: String) {
-        // Android may block launching an Activity directly from a background microphone
-        // service. Keep a user-tappable notification as the reliable handoff to the
-        // foreground conversation screen.
+        // Android can block an Activity launch from a background microphone service.
+        // Keep a tappable notification as the reliable handoff into the foreground UI.
         val openAssistant = Intent(this, MainActivity::class.java).apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
             putExtra(EXTRA_WAKE, true)
