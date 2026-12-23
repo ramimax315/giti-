@@ -1,6 +1,8 @@
 package com.giti.assistant
 
 import android.app.Activity
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.app.AlertDialog
 import android.content.Intent
 import android.content.ClipData
@@ -20,38 +22,111 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private val speechRequest = 41
     private val micRequest = 42
 
+    private lateinit var history: TextView
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         tts = TextToSpeech(this, this)
-        val page = LinearLayout(this).apply {
+        val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             layoutDirection = android.view.View.LAYOUT_DIRECTION_RTL
-            setPadding(26, 32, 26, 24)
-            setBackgroundColor(0xFFF5F2EC.toInt())
+            setBackgroundColor(Color.rgb(10, 14, 29))
+            setPadding(20, 24, 20, 20)
         }
-        page.addView(TextView(this).apply {
-            text = "גיטי"; textSize = 36f; gravity = 17; setTextColor(0xFF342B25.toInt())
+        val scroll = ScrollView(this)
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(2, 4, 2, 24)
+        }
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = android.view.Gravity.CENTER
+            setPadding(12, 22, 12, 22)
+        }
+        val orb = TextView(this).apply {
+            text = "ג"; textSize = 34f; gravity = android.view.Gravity.CENTER
+            setTextColor(Color.rgb(12, 18, 35))
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(Color.rgb(113, 220, 224))
+                setStroke(3, Color.rgb(180, 245, 248))
+            }
+            layoutParams = LinearLayout.LayoutParams(76, 76).apply { bottomMargin = 12 }
+        }
+        header.addView(orb)
+        header.addView(TextView(this).apply {
+            text = "גיטי"; textSize = 32f; setTextColor(Color.WHITE)
+            gravity = android.view.Gravity.CENTER
+        })
+        header.addView(TextView(this).apply {
+            text = "העוזרת האישית שלך · גרסה 0.2"; textSize = 13f
+            setTextColor(Color.rgb(151, 166, 195)); gravity = android.view.Gravity.CENTER
         })
         status = TextView(this).apply {
-            text = "גיטי מוכנה"; textSize = 17f; gravity = 17
-            setPadding(4, 20, 4, 20); setTextColor(0xFF4D443D.toInt())
+            text = "גיטי מוכנה. נו, מה עושים היום?"; textSize = 15f
+            gravity = android.view.Gravity.CENTER
+            setTextColor(Color.rgb(128, 235, 211)); setPadding(14, 15, 14, 15)
+            background = panelBackground()
         }
-        command = EditText(this).apply { hint = "כתבו פקודה לגיטי"; textSize = 18f }
-        page.addView(status)
-        page.addView(button("</> קוד המשך – שמירה והעתקה") { showHandoffCode() })
-        page.addView(command)
-        page.addView(button("בצעי פקודה") { runCommand(command.text.toString()) })
-        page.addView(button("🎙 דברו עם גיטי") { listen() })
-        page.addView(button("פתחי Waze") { openWaze("") })
-        page.addView(button("פתחי Smart Life") { openApp("com.tuya.smartlife", "Smart Life") })
-        page.addView(button("פתחי EWPE Smart") { openApp("com.gree.ewpesmart", "EWPE Smart") })
-        page.addView(button("חיוג") { dialDialog() })
-        page.addView(button("הכנת הודעה") { smsDialog() })
-        page.addView(TextView(this).apply {
-            text = prefs.getString("last", "הפעולות האחרונות יופיעו כאן") ?: ""
-            textSize = 14f; setPadding(6, 20, 6, 6)
+        content.addView(header)
+        content.addView(status, fullWidth())
+        content.addView(sectionTitle("השיחה שלנו"))
+        history = TextView(this).apply {
+            textSize = 15f; setTextColor(Color.rgb(235, 241, 255))
+            setPadding(16, 16, 16, 16); minHeight = 150
+            text = prefs.getString("history", "גיטי: שלום! אני כאן.\n") ?: ""
+            background = panelBackground()
+        }
+        content.addView(history, fullWidth())
+        content.addView(sectionTitle("כתבו לי או דברו איתי"))
+        command = EditText(this).apply {
+            hint = "מה תרצה שגיטי תעשה?"; textSize = 17f
+            setTextColor(Color.WHITE); setHintTextColor(Color.rgb(133, 148, 177))
+            setSingleLine(false); setPadding(16, 14, 16, 14)
+            background = GradientDrawable().apply {
+                setColor(Color.rgb(18, 26, 47)); cornerRadius = 22f
+                setStroke(1, Color.rgb(56, 75, 112))
+            }
+        }
+        content.addView(command, fullWidth())
+        content.addView(button("שליחה לגיטי", Color.rgb(76, 157, 170)) { runCommand(command.text.toString()) })
+        content.addView(button("🎙️ דברו עם גיטי", Color.rgb(39, 65, 95)) { listen() })
+        content.addView(sectionTitle("קיצורי דרך"))
+        content.addView(button("🧭 פתיחת Waze", Color.rgb(29, 43, 69)) { openWaze("") })
+        content.addView(button("🏠 פתיחת Smart Life", Color.rgb(29, 43, 69)) { openApp("com.tuya.smartlife", "Smart Life") })
+        content.addView(button("❄️ פתיחת EWPE Smart", Color.rgb(29, 43, 69)) { openApp("com.gree.ewpesmart", "EWPE Smart") })
+        content.addView(button("⏱️ טיימר 5 דקות", Color.rgb(29, 43, 69)) {
+            command.setText("טיימר 5 דקות"); runCommand(command.text.toString())
         })
-        setContentView(ScrollView(this).apply { addView(page) })
+        content.addView(button("🧹 ניקוי היסטוריית שיחה", Color.rgb(57, 39, 55)) {
+            history.text = ""; prefs.edit().remove("history").apply()
+            reply("היסטוריית השיחה נוקתה.")
+        })
+        content.addView(button("העתקת קוד המשך", Color.rgb(29, 43, 69)) { showHandoffCode() })
+        scroll.addView(content)
+        root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+        setContentView(root)
+    }
+
+    private fun fullWidth() = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 10 }
+    private fun panelBackground() = GradientDrawable().apply {
+        setColor(Color.rgb(22, 31, 54)); cornerRadius = 24f
+        setStroke(1, Color.rgb(48, 65, 96))
+    }
+    private fun sectionTitle(label: String) = TextView(this).apply {
+        text = label; textSize = 16f; setTextColor(Color.rgb(117, 221, 226))
+        setPadding(4, 20, 4, 10)
+    }
+    private fun button(label: String, color: Int, action: () -> Unit) = Button(this).apply {
+        text = label; textSize = 15f; setTextColor(Color.WHITE)
+        background = GradientDrawable().apply { setColor(color); cornerRadius = 20f }
+        setPadding(12, 7, 12, 7); setOnClickListener { action() }
+        layoutParams = fullWidth()
+    }
+    private fun addMessage(speaker: String, message: String) {
+        val updated = (history.text.toString() + "$speaker: $message\n").takeLast(7000)
+        history.text = updated
+        prefs.edit().putString("history", updated).apply()
     }
 
     private fun showHandoffCode() {
@@ -120,8 +195,9 @@ Next: continue native Android development, investigate authorized integrations, 
     private fun runCommand(raw: String) {
         val s = raw.trim()
         val lower = s.lowercase(Locale("he", "IL"))
+        if (s.isBlank()) { reply("נו שוין, לא קיבלתי פקודה."); return }
+        addMessage("אתה", s)
         when {
-            s.isBlank() -> reply("נו שוין, לא קיבלתי פקודה.")
             lower.contains("waze") || s.contains("ווייז") -> {
                 val dest = s.replace(Regex("(?i)waze|ווייז|תפתחי|פתחי|תפתח|פתח|נווטי|נווט|לבית|לעבודה"), "").trim()
                 openWaze(dest)
@@ -181,6 +257,7 @@ Next: continue native Android development, investigate authorized integrations, 
 
     private fun reply(text: String) {
         status.text = text
+        addMessage("גיטי", text)
         prefs.edit().putString("last", text).apply()
         if (::tts.isInitialized) tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "giti")
     }
