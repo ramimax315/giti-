@@ -340,7 +340,7 @@ Next: install and test the APK, download the local model on Wi-Fi, then implemen
             val custom = Intent("com.giti.assistant.action.PLAY_MUSIC").setPackage(pkg).putExtra("track", query).putExtra("query", query)
             val generic = Intent(android.provider.MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH).setPackage(pkg)
                 .putExtra(android.provider.MediaStore.EXTRA_MEDIA_FOCUS, "vnd.android.cursor.item/*")
-                .putExtra("query", query).putExtra(android.provider.SearchManager.QUERY, query)
+                .putExtra("query", query).putExtra(android.app.SearchManager.QUERY, query)
             when {
                 packageManager.resolveActivity(custom, 0) != null -> startActivity(custom)
                 packageManager.resolveActivity(generic, 0) != null -> startActivity(generic)
