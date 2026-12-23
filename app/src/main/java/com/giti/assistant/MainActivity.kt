@@ -61,7 +61,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             gravity = android.view.Gravity.CENTER
         })
         header.addView(TextView(this).apply {
-            text = "העוזרת האישית שלך · גרסה 0.4"; textSize = 13f
+            text = "העוזרת האישית שלך · גרסה 0.5"; textSize = 13f
             setTextColor(Color.rgb(151, 166, 195)); gravity = android.view.Gravity.CENTER
         })
         status = TextView(this).apply {
@@ -138,13 +138,13 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         val handoff = """
 === GITI PROJECT HANDOFF ===
 Project: גיטי – Android assistant
-Project version: 0.4.0
+Project version: 0.5.0
 Package: com.giti.assistant
-Implemented in this build: Hebrew RTL Android interface; typed commands; speech recognition through Android; Hebrew Android TTS with adjusted rate/pitch; AI chat request to the configured Railway endpoint; Waze, Smart Life, EWPE Smart, timer, dialer and SMS draft actions; local chat history.
+Implemented in this build: Hebrew RTL Android interface; typed commands; speech recognition through Android; Hebrew Android TTS with adjusted rate/pitch; on-device AI chat through LiteRT-LM and a user-downloaded Gemma model; Waze, Smart Life, EWPE Smart, timer, dialer and SMS draft actions; local chat history.
 Product requirements: assistant name גיטי; wake phrase "היי גיטי"; feminine Hebrew voice with humorous exaggerated Ashkenazi-Hasidic character; natural contextual conversation; safe Android actions with user confirmation for calls/messages.
 Not implemented: always-on wake phrase/background microphone service; direct Smart Life/Tuya or GREE device control; SpotifyWeb identification; persistent reminders; signed release APK.
 Important: Smart Life and EWPE buttons only open their apps; they do not control devices directly. Hebrew voice quality depends on the Hebrew TTS voice installed on the Android device. Do not store passwords or API keys in source.
-Next: test the new APK on-device, verify AI endpoint responses, then implement structured Android actions and authorized smart-home integrations.
+Next: install and test the APK, download the local model on Wi-Fi, then implement structured Android actions and authorized smart-home integrations.
 === END GITI PROJECT HANDOFF ===
         """.trimIndent()
         val text = TextView(this).apply {
