@@ -91,28 +91,46 @@ class LocalAiEngine(
 
     private fun downloadModel() {
         val partial = File(appContext.filesDir, "gemma-4-E2B-it.litertlm.part")
-        onStatus("מורידה מודל מקומי (כ־2.6GB). אפשר להשאיר את האפליקציה פתוחה…")
+        onStatus("מורידה מודל מקומי (כ־2.6GB). אם ההורדה תיעצר, אפשר להמשיך מאותה נקודה…")
+
+        var downloaded = if (partial.exists()) partial.length() else 0L
+        if (downloaded > EXPECTED_BYTES) {
+            partial.delete()
+            downloaded = 0L
+        }
+
         var connection: HttpURLConnection? = null
         try {
             connection = (URL(MODEL_URL).openConnection() as HttpURLConnection).apply {
-                connectTimeout = 20000
-                readTimeout = 60000
+                connectTimeout = 30000
+                readTimeout = 120000
                 instanceFollowRedirects = true
                 setRequestProperty("User-Agent", "Giti-Android")
+                if (downloaded > 0L) setRequestProperty("Range", "bytes=$downloaded-")
             }
+
             val status = connection.responseCode
-            if (status !in 200..299) throw IllegalStateException("שרת ההורדה החזיר $status")
-            val total = connection.contentLengthLong.takeIf { it > 0 } ?: EXPECTED_BYTES
+            val append = downloaded > 0L && status == HttpURLConnection.HTTP_PARTIAL
+            if (status != HttpURLConnection.HTTP_OK && !append) {
+                throw IllegalStateException("שרת ההורדה החזיר $status")
+            }
+            if (!append) downloaded = 0L
+
+            val rangeTotal = connection.getHeaderField("Content-Range")
+                ?.substringAfterLast("/")
+                ?.toLongOrNull()
+            val responseLength = connection.contentLengthLong.takeIf { it > 0L } ?: 0L
+            val total = rangeTotal ?: if (append && responseLength > 0L) downloaded + responseLength else EXPECTED_BYTES
+
             connection.inputStream.use { input ->
                 partial.outputStream().buffered().use { output ->
-                    val buffer = ByteArray(1024 * 1024)
+                    val buffer = ByteArray(256 * 1024)
                     var count: Int
-                    var downloaded = 0L
                     var lastPercent = -1
                     while (input.read(buffer).also { count = it } != -1) {
                         output.write(buffer, 0, count)
                         downloaded += count.toLong()
-                        val percent = ((downloaded * 100) / total).toInt().coerceIn(0, 100)
+                        val percent = ((downloaded * 100L) / total.coerceAtLeast(1L)).toInt().coerceIn(0, 100)
                         if (percent != lastPercent) {
                             lastPercent = percent
                             onStatus("מורידה את המודל של גיטי… $percent%")
@@ -120,14 +138,22 @@ class LocalAiEngine(
                     }
                 }
             }
-            if (partial.length() < EXPECTED_BYTES) {
-                throw IllegalStateException("הקובץ שהתקבל קטן מהצפוי; אפשר לנסות שוב.")
+
+            if (partial.length() != EXPECTED_BYTES) {
+                throw IllegalStateException(
+                    "ההורדה נעצרה באמצע (${partial.length()} מתוך $EXPECTED_BYTES בתים). אפשר ללחוץ שוב ולהמשיך."
+                )
             }
-            if (modelFile.exists()) modelFile.delete()
-            if (!partial.renameTo(modelFile)) throw IllegalStateException("לא ניתן לשמור את קובץ המודל.")
+            if (modelFile.exists() && !modelFile.delete()) {
+                throw IllegalStateException("לא ניתן להחליף את קובץ המודל הקודם.")
+            }
+            if (!partial.renameTo(modelFile)) {
+                throw IllegalStateException("לא ניתן לשמור את קובץ המודל.")
+            }
         } finally {
             connection?.disconnect()
-            if (partial.exists() && partial.length() < EXPECTED_BYTES) partial.delete()
+            // Keep the partial file after network errors/timeouts so the next attempt
+            // can resume with an HTTP Range request.
         }
     }
 
