@@ -94,6 +94,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         content.addView(button("שליחה לגיטי", Color.rgb(76, 157, 170)) { runCommand(command.text.toString()) })
         content.addView(button("⬇️ הורדת המוח המקומי של גיטי (כ־2.6GB)", Color.rgb(55, 104, 90)) { prepareLocalAi() })
         content.addView(button("🎙️ דברו עם גיטי", Color.rgb(39, 65, 95)) { listen() })
+        content.addView(button("🎧 הפעלת האזנה ברקע – היי גיטי", Color.rgb(38, 112, 93)) { startWakeListening() })
+        content.addView(button("⏹️ כיבוי האזנה ברקע", Color.rgb(95, 55, 60)) { stopWakeListening() })
         content.addView(sectionTitle("קיצורי דרך"))
         content.addView(button("🧭 פתיחת Waze", Color.rgb(29, 43, 69)) { openWaze("") })
         content.addView(button("🏠 פתיחת Smart Life", Color.rgb(29, 43, 69)) { openApp("com.tuya.smartlife", "Smart Life") })
@@ -111,6 +113,38 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         scroll.addView(content)
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
         setContentView(root)
+        if (intent?.getBooleanExtra(WakeWordService.EXTRA_WAKE, false) == true) {
+            intent.removeExtra(WakeWordService.EXTRA_WAKE)
+            status.postDelayed({ listen() }, 700)
+        }
+    }
+
+    override fun onNewIntent(intent: Intent?) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (intent?.getBooleanExtra(WakeWordService.EXTRA_WAKE, false) == true) {
+            intent.removeExtra(WakeWordService.EXTRA_WAKE)
+            status.postDelayed({ listen() }, 500)
+        }
+    }
+
+    private fun startWakeListening() {
+        if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(android.Manifest.permission.RECORD_AUDIO), micRequest)
+            return
+        }
+        try {
+            val service = Intent(this, WakeWordService::class.java)
+            if (android.os.Build.VERSION.SDK_INT >= 26) startForegroundService(service) else startService(service)
+            status.text = "מפעילה האזנה ברקע. אמור: היי גיטי."
+        } catch (e: Exception) {
+            status.text = "לא הצלחתי להפעיל האזנה: ${e.message}"
+        }
+    }
+
+    private fun stopWakeListening() {
+        stopService(Intent(this, WakeWordService::class.java))
+        status.text = "ההאזנה ברקע כבויה."
     }
 
     private fun fullWidth() = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 10 }
