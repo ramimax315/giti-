@@ -28,7 +28,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private val micRequest = 42
     private val network = Executors.newSingleThreadExecutor()
     private val conversation = mutableListOf<JSONObject>()
-    private val gitiEndpoint = "https://candid-otter-f66b73.netlify.app/api/giti-chat"
+    private val gitiEndpoint = "https://giti-api-production.up.railway.app/api/giti-chat"
 
     private lateinit var history: TextView
 
@@ -262,7 +262,7 @@ Next: continue native Android development, investigate authorized integrations, 
                 }
             } catch (_: Exception) {
                 runOnUiThread {
-                    reply("לא הצלחתי להתחבר למוח של גיטי כרגע. בדוק שהשרת פורסם ושמפתח OPENAI_API_KEY מוגדר ב‑Netlify.")
+                    reply("לא הצלחתי להתחבר למוח של גיטי כרגע. בדוק שהשרת פורסם ושמפתח OPENAI_API_KEY מוגדר ב‑Railway.")
                 }
             } finally {
                 connection?.disconnect()
