@@ -458,7 +458,13 @@ Next: install and test the APK, download the local model on Wi-Fi, then implemen
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode == contactsRequest) {
+        if (requestCode == micRequest) {
+            if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) {
+                startWakeListening()
+            } else {
+                reply("בלי הרשאת מיקרופון גיטי לא יכולה לזהות את מילת ההפעלה.")
+            }
+        } else if (requestCode == contactsRequest) {
             val pending = pendingCallNumber
             pendingCallNumber = null
             if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED && pending?.startsWith("CONTACT:") == true) {
