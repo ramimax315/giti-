@@ -1,6 +1,7 @@
 package com.giti.assistant
 
 import android.app.Activity
+import android.app.SearchManager
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.app.AlertDialog
