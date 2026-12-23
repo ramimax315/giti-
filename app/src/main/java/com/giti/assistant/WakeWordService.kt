@@ -31,13 +31,14 @@ class WakeWordService : Service() {
                 audioManager.activeRecordingConfigurations.isNotEmpty()
             } else true
             if (recording) {
-                updateNotification("ההאזנה פעילה. אמור: Hey Jarvis (או היי גיטי)")
+                updateNotification("המיקרופון פעיל. מילת ההפעלה הנתמכת: Hey Jarvis באנגלית.")
             } else if (++startupChecks < 8) {
                 handler.postDelayed(this, 750L)
             } else {
-                updateNotification("גיטי לא הצליחה להפעיל את המיקרופון. בדוק הרשאת מיקרופון והגדרות סוללה.")
+                updateNotification("לא זוהתה הקלטת מיקרופון פעילה. בדוק הרשאת מיקרופון ומתג פרטיות מיקרופון.")
                 stopListening()
                 stopForeground(STOP_FOREGROUND_REMOVE)
+                stopSelf()
             }
         }
     }
@@ -83,8 +84,12 @@ class WakeWordService : Service() {
             detector?.start { score ->
                 lastScore = score
                 Log.i("GitiWake", "Wake phrase detected; score=$score")
-                wakeGiti()
+                handler.post { wakeGiti() }
             }
+            // Diagnostic: confirm Android exposes an active microphone recording.
+            startupChecks = 0
+            handler.removeCallbacks(startupCheck)
+            handler.postDelayed(startupCheck, 1200L)
         } catch (e: SecurityException) {
             updateNotification("אין הרשאת מיקרופון. אשר הרשאה לגיטי והפעל שוב.")
             stopForeground(STOP_FOREGROUND_REMOVE)
