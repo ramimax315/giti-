@@ -5,6 +5,9 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.media.AudioManager
+import android.os.Handler
+import android.os.Looper
 import android.content.Intent
 import android.os.Build
 import android.os.IBinder
@@ -18,6 +21,26 @@ import com.openwakeword.OpenWakeWord
 class WakeWordService : Service() {
     private var detector: OpenWakeWord? = null
     private var started = false
+    private val handler = Handler(Looper.getMainLooper())
+    private var startupChecks = 0
+    private val startupCheck = object : Runnable {
+        override fun run() {
+            if (!started) return
+            val audioManager = getSystemService(AudioManager::class.java)
+            val recording = if (Build.VERSION.SDK_INT >= 29) {
+                audioManager.activeRecordingConfigurations.isNotEmpty()
+            } else true
+            if (recording) {
+                updateNotification("ההאזנה פעילה. אמור: Hey Jarvis (או היי גיטי)")
+            } else if (++startupChecks < 8) {
+                handler.postDelayed(this, 750L)
+            } else {
+                updateNotification("גיטי לא הצליחה להפעיל את המיקרופון. בדוק הרשאת מיקרופון והגדרות סוללה.")
+                stopListening()
+                stopForeground(STOP_FOREGROUND_REMOVE)
+            }
+        }
+    }
     private var lastScore = 0f
 
     override fun onCreate() {
@@ -110,6 +133,7 @@ class WakeWordService : Service() {
     }
 
     private fun stopListening() {
+        handler.removeCallbacks(startupCheck)
         started = false
         try { detector?.stop() } catch (_: Exception) {}
         try { detector?.release() } catch (_: Exception) {}
