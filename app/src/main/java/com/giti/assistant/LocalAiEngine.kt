@@ -106,12 +106,12 @@ class LocalAiEngine(
             connection.inputStream.use { input ->
                 partial.outputStream().buffered().use { output ->
                     val buffer = ByteArray(1024 * 1024)
-                    var count: Long
+                    var count: Int
                     var downloaded = 0L
                     var lastPercent = -1
                     while (input.read(buffer).also { count = it } != -1) {
                         output.write(buffer, 0, count)
-                        downloaded += count
+                        downloaded += count.toLong()
                         val percent = ((downloaded * 100) / total).toInt().coerceIn(0, 100)
                         if (percent != lastPercent) {
                             lastPercent = percent
