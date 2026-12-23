@@ -107,6 +107,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         content.addView(button("🎙️ דברו עם גיטי", Color.rgb(39, 65, 95)) { listen() })
         content.addView(button("🎧 הפעלת האזנה ברקע – Hey Jarvis", Color.rgb(38, 112, 93)) { startWakeListening() })
         content.addView(button("⏹️ כיבוי האזנה ברקע", Color.rgb(95, 55, 60)) { stopWakeListening() })
+        content.addView(sectionTitle("הגדרות וחיבורים"))
+        content.addView(button("🎵 בחירת אפליקציית מוזיקה", Color.rgb(43, 76, 103)) { chooseMusicApp() })
         content.addView(sectionTitle("קיצורי דרך"))
         content.addView(button("🧭 פתיחת Waze", Color.rgb(29, 43, 69)) { openWaze("") })
         content.addView(button("🏠 פתיחת Smart Life", Color.rgb(29, 43, 69)) { openApp("com.tuya.smartlife", "Smart Life") })
@@ -257,8 +259,8 @@ Next: install and test the APK, download the local model on Wi-Fi, then implemen
         if (s.isBlank()) { reply("נו שוין, לא קיבלתי פקודה."); return }
         addMessage("אתה", s)
         when {
-            lower.contains("waze") || s.contains("ווייז") -> {
-                val dest = s.replace(Regex("(?i)waze|ווייז|תפתחי|פתחי|תפתח|פתח|נווטי|נווט|לבית|לעבודה"), "").trim()
+            lower.contains("waze") || s.contains("ווייז") || s.contains("קחי אותי") || s.contains("קח אותי") || s.contains("נווטי ל") -> {
+                val dest = s.replace(Regex("(?i)waze|ווייז|תפתחי|פתחי|תפתח|פתח|קחי אותי|קח אותי|נווטי|נווט|לכתובת"), "").replace(Regex("^\\s*(אל|ל)\\s*"), "").trim()
                 openWaze(dest)
             }
             lower.contains("smart life") || s.contains("סמארט לייף") -> openApp("com.tuya.smartlife", "Smart Life")
@@ -273,7 +275,7 @@ Next: install and test the APK, download the local model on Wi-Fi, then implemen
                     }); reply("פותחת טיימר ל $minutes דקות.")
                 } catch (_: Exception) { reply("לא הצלחתי לפתוח את השעון.") }
             }
-            lower.contains("spotify") || s.contains("ספוטיפיי") -> reply("עוד צריך לזהות את אפליקציית SpotifyWeb המדויקת.")
+            isMusicRequest(s) -> playMusic(s)
             (s.contains("חייג") || s.contains("תתקשר")) -> handleContactCall(s)
             s.contains("הודעה") || s.contains("סמס") -> smsDialog()
             else -> askGiti(s)
@@ -306,9 +308,55 @@ Next: install and test the APK, download the local model on Wi-Fi, then implemen
         }
     }
 
+
+    private fun isMusicRequest(text: String): Boolean {
+        val t = text.lowercase(Locale("he", "IL"))
+        return listOf("תשמיעי", "תשמיע", "תנגני", "נגן לי", "תפעילי שיר", "השיר", "שיר של").any { t.contains(it) }
+    }
+
+    private fun chooseMusicApp() {
+        val apps = packageManager.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)
+            .filter { it.activityInfo.packageName != packageName }
+            .distinctBy { it.activityInfo.packageName }
+            .sortedBy { it.loadLabel(packageManager).toString().lowercase() }
+        if (apps.isEmpty()) { reply("לא מצאתי אפליקציות שאפשר לבחור."); return }
+        val labels = apps.map { it.loadLabel(packageManager).toString() }.toTypedArray()
+        AlertDialog.Builder(this).setTitle("בחר אפליקציית מוזיקה")
+            .setItems(labels) { _, which ->
+                val selected = apps[which]
+                prefs.edit().putString("music_package", selected.activityInfo.packageName).putString("music_label", labels[which]).apply()
+                reply("בחרת את ${labels[which]} כנגן המוזיקה של גיטי.")
+            }.setNegativeButton("ביטול", null).show()
+    }
+
+    private fun playMusic(commandText: String) {
+        val pkg = prefs.getString("music_package", null)
+        val label = prefs.getString("music_label", "נגן המוזיקה שבחרת") ?: "נגן המוזיקה שבחרת"
+        if (pkg.isNullOrBlank()) { reply("קודם בחר אפליקציית מוזיקה בכפתור בחירת אפליקציית מוזיקה."); return }
+        val query = commandText.replace(Regex("(?i)גיטי|תשמיעי לי|תשמיעי|תשמיע|תנגני לי|תנגני|נגן לי|תפעילי לי|תפעילי|תפעיל|שימי לי|שימי|תנגן"), "").trim()
+        if (query.isBlank()) { reply("איזה שיר להשמיע?"); return }
+        try {
+            val custom = Intent("com.giti.assistant.action.PLAY_MUSIC").setPackage(pkg).putExtra("track", query).putExtra("query", query)
+            val generic = Intent(android.provider.MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH).setPackage(pkg)
+                .putExtra(android.provider.MediaStore.EXTRA_MEDIA_FOCUS, "vnd.android.cursor.item/*")
+                .putExtra("query", query).putExtra(android.provider.SearchManager.QUERY, query)
+            when {
+                packageManager.resolveActivity(custom, 0) != null -> startActivity(custom)
+                packageManager.resolveActivity(generic, 0) != null -> startActivity(generic)
+                else -> {
+                    val launch = packageManager.getLaunchIntentForPackage(pkg) ?: throw IllegalStateException("האפליקציה לא זמינה")
+                    startActivity(launch)
+                    reply("פתחתי את $label. להפעלה ישירה, האפליקציה צריכה לתמוך בפעולת PLAY_MUSIC של גיטי.")
+                    return
+                }
+            }
+            reply("מבקשת מ-$label להשמיע: $query.")
+        } catch (_: Exception) { reply("לא הצלחתי להעביר את השיר ל-$label.") }
+    }
+
     private fun openWaze(destination: String) {
         val uri = Uri.parse("https://waze.com/ul?q=${Uri.encode(destination)}&navigate=yes")
-        try { startActivity(Intent(Intent.ACTION_VIEW, uri)); reply("פותחת Waze.") }
+        try { startActivity(Intent(Intent.ACTION_VIEW, uri)); reply("פותחת ניווט ל $destination ב-Waze.") }
         catch (_: Exception) { reply("לא הצלחתי לפתוח את Waze.") }
     }
 
