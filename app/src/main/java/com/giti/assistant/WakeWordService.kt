@@ -83,7 +83,7 @@ class WakeWordService : Service() {
         )
         val notification = Notification.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_btn_speak_now)
-            .setContentTitle("גיטי מאזינה")
+            .setContentTitle("אלקסה מאזינה")
             .setContentText("האזנה מקומית פעילה. אמור בקול ברור: Alexa. לחץ לפתיחה או לעצירה.")
             .setContentIntent(PendingIntent.getActivity(this, 3, Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP).putExtra(EXTRA_WAKE, true), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
             .setOngoing(true)
@@ -113,7 +113,7 @@ class WakeWordService : Service() {
             handler.removeCallbacks(workerWatchdog)
             handler.postDelayed(workerWatchdog, 12000L)
         } catch (e: SecurityException) {
-            updateNotification("אין הרשאת מיקרופון. אשר הרשאה לגיטי והפעל שוב.")
+            updateNotification("אין הרשאת מיקרופון. אשר הרשאה לאלקסה והפעל שוב.")
             stopForeground(STOP_FOREGROUND_REMOVE)
             stopSelf()
             return START_NOT_STICKY
@@ -129,7 +129,7 @@ class WakeWordService : Service() {
     private fun updateNotification(message: String) {
         val notification = Notification.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_dialog_alert)
-            .setContentTitle("גיטי – אבחון האזנה")
+            .setContentTitle("אלקסה – אבחון האזנה")
             .setContentText(message)
             .setAutoCancel(true)
             .build()
@@ -138,7 +138,7 @@ class WakeWordService : Service() {
     private fun createChannel() {
         if (Build.VERSION.SDK_INT >= 26) {
             val channel = NotificationChannel(
-                CHANNEL_ID, "האזנה של גיטי", NotificationManager.IMPORTANCE_LOW
+                CHANNEL_ID, "האזנה של אלקסה", NotificationManager.IMPORTANCE_LOW
             )
             getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
         }
@@ -146,14 +146,14 @@ class WakeWordService : Service() {
 
     private fun wakeGiti() {
         if (!started) return
-        updateNotification("זיהיתי את מילת ההפעלה (ציון ${"%.2f".format(lastScore)}). פותחת את גיטי… אם לא נפתחה, לחץ על ההתראה.")
+        updateNotification("זיהיתי את מילת ההפעלה (ציון ${"%.2f".format(lastScore)}). פותחת את אלקסה… אם לא נפתחה, לחץ על ההתראה.")
         stopListening()
         val open = Intent(this, MainActivity::class.java).apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
             putExtra(EXTRA_WAKE, true)
         }
         try { startActivity(open) } catch (e: Exception) {
-            updateNotification("זוהתה מילת ההפעלה, אבל אנדרואיד חסם פתיחה אוטומטית. לחץ על ההתראה כדי לדבר עם גיטי.")
+            updateNotification("זוהתה מילת ההפעלה, אבל אנדרואיד חסם פתיחה אוטומטית. לחץ על ההתראה כדי לדבר עם אלקסה.")
         }
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
